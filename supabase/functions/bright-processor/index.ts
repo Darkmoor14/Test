@@ -11,9 +11,11 @@
 //   - "report_needed"  -> vlasbogdan@insta-grup.ro
 //   - "error"          -> vlasbogdan@insta-grup.ro
 //   - "backup"         -> vlasbogdan@insta-grup.ro
-//   - "avize_paid"     -> the submitter's own email (confirmation) AND
-//                         avize@insta-grup.ro (internal, with every
-//                         uploaded document as a signed download link)
+//
+// Avize de amplasament's "avize_paid" notification is handled by its
+// own, separate edge function (avize-notify) instead -- it sends
+// through avize@insta-grup.ro's own mailbox, kept apart from this
+// function's shared mailbox so the two don't get mixed up.
 //
 // WHO CAN CALL THIS (security fix — see supabase/sql/README.md):
 // this function used to accept any request carrying just the public
@@ -57,15 +59,6 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-notify-secret",
 };
-
-// Escapes a value coming from a document's own original filename
-// (avize_request_documents.file_name, set from whatever the submitter
-// named their PDF) before it goes into the internal email's HTML --
-// every other field interpolated below comes from this app's own form
-// fields, but a filename is pulled from the uploaded file itself.
-function escapeHtml(value: unknown): string {
-  return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-}
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -124,56 +117,6 @@ async function loadTrustedPayloadFromTrigger(req: Request): Promise<Record<strin
       tab: data.tab || "necunoscut",
       user_email: data.user_email || "-",
       created_at: data.created_at,
-    };
-  }
-
-  if (body.type === "avize_paid" && body.avize_request_id) {
-    const { data, error } = await admin
-      .from("avize_requests")
-      .select(
-        "registration_number, pf_name, pf_cui, pf_street, pf_zip, pf_city, pf_county, pf_email, pf_phone, " +
-        "wk_user, wk_type, wk_street, wk_zip, wk_city, wk_county, paid_at",
-      )
-      .eq("id", body.avize_request_id)
-      .single();
-    if (error || !data) return new Response("avize request not found", { status: 404 });
-
-    // A doc_type can now hold any number of files (see avize-upload and
-    // its own migration) -- fetch every row for this request rather than
-    // the two fixed columns this used to read.
-    const { data: docRows, error: docsError } = await admin
-      .from("avize_request_documents")
-      .select("doc_type, storage_path, file_name")
-      .eq("request_id", body.avize_request_id)
-      .order("created_at", { ascending: true });
-    if (docsError) return new Response("avize documents lookup failed", { status: 500 });
-
-    // Signed links rather than raw attachments -- keeps the email small
-    // and avoids depending on the mailbox's own attachment size limit,
-    // at the cost of staff needing one click to open each document.
-    // 7 days is comfortably longer than this would normally sit unread.
-    const expiresInSeconds = 60 * 60 * 24 * 7;
-    const signedDocs = await Promise.all((docRows || []).map(async (doc) => {
-      const { data: urlData } = await admin.storage
-        .from("avize-documents")
-        .createSignedUrl(doc.storage_path, expiresInSeconds);
-      return {
-        doc_type: doc.doc_type,
-        file_name: doc.file_name || doc.storage_path.split("/").pop() || "document.pdf",
-        url: urlData?.signedUrl || null,
-      };
-    }));
-
-    return {
-      type: "avize_paid",
-      registration_number: data.registration_number || "-",
-      pf_name: data.pf_name, pf_cui: data.pf_cui || "-", pf_street: data.pf_street, pf_zip: data.pf_zip,
-      pf_city: data.pf_city, pf_county: data.pf_county, pf_email: data.pf_email, pf_phone: data.pf_phone,
-      wk_user: data.wk_user, wk_type: data.wk_type, wk_street: data.wk_street, wk_zip: data.wk_zip,
-      wk_city: data.wk_city, wk_county: data.wk_county,
-      written_docs: signedDocs.filter((d) => d.doc_type === "written"),
-      drawn_docs: signedDocs.filter((d) => d.doc_type === "drawn"),
-      paid_at: data.paid_at,
     };
   }
 
@@ -241,7 +184,7 @@ Deno.serve(async (req) => {
 
     const { type } = body as { type?: string };
 
-    if (type !== "ticket" && type !== "contact" && type !== "report_needed" && type !== "error" && type !== "backup" && type !== "avize_paid") {
+    if (type !== "ticket" && type !== "contact" && type !== "report_needed" && type !== "error" && type !== "backup") {
       return new Response(
         JSON.stringify({ error: "Invalid type" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -265,65 +208,6 @@ Deno.serve(async (req) => {
         auth: { username: smtpUser, password: smtpPass },
       },
     });
-
-    // avize_paid sends two different emails (customer confirmation +
-    // internal notification) in one call, unlike every other type here
-    // which sends exactly one -- handled as its own early-return branch
-    // rather than reshaping the single to/subject/html flow below for
-    // every type just to fit this one case.
-    if (type === "avize_paid") {
-      const p = body as Record<string, string> & {
-        written_docs: { file_name: string; url: string | null }[];
-        drawn_docs: { file_name: string; url: string | null }[];
-      };
-      const addressLine = (street: string, zip: string, city: string, county: string) =>
-        `${street}, ${zip} ${city}, jud. ${county}`;
-      const docsListHtml = (docs: { file_name: string; url: string | null }[]) =>
-        docs.length
-          ? `<ul>${docs.map((d) => `<li>${d.url ? `<a href="${d.url}">${escapeHtml(d.file_name)}</a>` : escapeHtml(d.file_name)} (link valabil 7 zile)</li>`).join("")}</ul>`
-          : "<p>lipsă</p>";
-
-      const customerHtml = `
-        <p>Bună ziua,</p>
-        <p>Cererea dvs. a fost înregistrată cu nr: <strong>${p.registration_number}</strong></p>
-      `;
-      const internalHtml = `
-        <h2>Solicitare aviz de amplasament plătită — ${p.registration_number}</h2>
-        <h3>Date personale</h3>
-        <p><strong>Nume / Firmă:</strong> ${p.pf_name}</p>
-        <p><strong>CUI firmă:</strong> ${p.pf_cui}</p>
-        <p><strong>Adresă:</strong> ${addressLine(p.pf_street, p.pf_zip, p.pf_city, p.pf_county)}</p>
-        <p><strong>Email:</strong> ${p.pf_email}</p>
-        <p><strong>Telefon:</strong> ${p.pf_phone}</p>
-        <h3>Date despre lucrări</h3>
-        <p><strong>Utilizator:</strong> ${p.wk_user}</p>
-        <p><strong>Tipul lucrărilor:</strong> ${p.wk_type}</p>
-        <p><strong>Adresă lucrare:</strong> ${addressLine(p.wk_street, p.wk_zip, p.wk_city, p.wk_county)}</p>
-        <h3>Documente</h3>
-        <p><strong>Parte scrisă:</strong></p>
-        ${docsListHtml(p.written_docs || [])}
-        <p><strong>Parte desenată:</strong></p>
-        ${docsListHtml(p.drawn_docs || [])}
-        <h3>Plată</h3>
-        <p>Plată confirmată la ${p.paid_at}.</p>
-      `;
-
-      // Sent as avize@insta-grup.ro specifically -- unlike every other
-      // notification type here, which sends as whatever mailbox
-      // SMTP_USER authenticates with (e.g. sesizari@insta-grup.ro).
-      // The mail server still authenticates the connection with
-      // smtpUser/smtpPass; only the From header on these two messages
-      // differs.
-      const avizeFrom = "avize@insta-grup.ro";
-      await client.send({ from: avizeFrom, to: p.pf_email, subject: `Avize de amplasament Nr: ${p.registration_number}`, html: customerHtml });
-      await client.send({ from: avizeFrom, to: "avize@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
-      await client.close();
-
-      return new Response(
-        JSON.stringify({ success: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
 
     let to: string, subject: string, html: string;
 
