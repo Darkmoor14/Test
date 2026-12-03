@@ -258,6 +258,7 @@
   .payment-pending svg{width:30px;height:30px;color:var(--copper-600);margin:0 auto 14px;}
   .payment-pending h3{font-size:17px;color:var(--ink-900);margin-bottom:10px;}
   .payment-pending p{font-size:14.5px;color:var(--ink-600);line-height:1.6;}
+  .payment-pending.success svg{color:var(--signal-green);}
 
   footer{background:var(--paper-050);color:var(--ink-900);padding:32px 0;font-size:12.5px;border-top:1px solid var(--line);margin-top:auto;}
   .footer-inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;}
@@ -578,16 +579,31 @@
 
       <!-- STEP 3: PAYMENT (PLACEHOLDER) -->
       <div class="request-step" id="step-3">
-        <div class="payment-pending">
+        <div class="payment-pending" id="paymentPendingPanel">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
           <h3 data-i18n="avize_payment_title">Plată online</h3>
           <p data-i18n="avize_payment_pending">Plata online pentru avizul de amplasament va fi disponibilă în curs. Vă vom contacta pentru finalizarea solicitării.</p>
         </div>
 
+        <!-- TESTING: temporary button + success panel so the workflow
+             can be clicked through end-to-end before real payment is
+             wired up. Calls test_complete_avize_payment() (anon-callable,
+             simulates a successful payment exactly like staff clicking
+             "Marchează ca plătit" in admin-3 would, including the real
+             confirmation emails). Remove this button, the panel below,
+             and drop the SQL function before going live -- see its
+             migration (avize_test_complete_payment). -->
+        <div class="payment-pending success" id="paymentSuccessPanel" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6 9 17l-5-5"/></svg>
+          <h3 data-i18n="avize_test_payment_success_title">Plată confirmată (mod testare)</h3>
+          <p data-i18n="avize_test_payment_success">Solicitarea a fost marcată ca plătită. Verificați email-ul pentru confirmare și numărul de înregistrare.</p>
+        </div>
+
         <div class="request-actions">
           <span class="back-link" id="backBtn3" data-i18n="back_link">← Înapoi</span>
-          <span></span>
+          <button type="button" class="btn btn-primary" id="testCompletePaymentBtn" data-i18n="avize_test_continue_btn">Continuă (testare) →</button>
         </div>
+        <div class="form-msg error" id="step3Msg"></div>
       </div>
     </div>
   </div>
@@ -881,6 +897,25 @@
 
   document.getElementById('backBtn2').addEventListener('click', () => goToStep(1));
   document.getElementById('backBtn3').addEventListener('click', () => goToStep(2));
+
+  // TESTING ONLY -- see the matching comment on step 3's markup above.
+  const testCompletePaymentBtn = document.getElementById('testCompletePaymentBtn');
+  const step3Msg = document.getElementById('step3Msg');
+  testCompletePaymentBtn.addEventListener('click', async () => {
+    hideMsg(step3Msg);
+    if (!avizeRequestId) { showMsg(step3Msg, t('avize_test_payment_error')); return; }
+    testCompletePaymentBtn.disabled = true;
+    const { error } = await supabaseClient.rpc('test_complete_avize_payment', { p_id: avizeRequestId });
+    testCompletePaymentBtn.disabled = false;
+    if (error) {
+      console.error(error);
+      showMsg(step3Msg, t('avize_test_payment_error'));
+      return;
+    }
+    document.getElementById('paymentPendingPanel').hidden = true;
+    document.getElementById('paymentSuccessPanel').hidden = false;
+    testCompletePaymentBtn.hidden = true;
+  });
 
   // Re-render the dynamically-set (non data-i18n) doc status text on a
   // language switch -- applyTranslations() in i18n.js only updates
