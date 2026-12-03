@@ -227,8 +227,17 @@
   .doc-field{border:1px solid var(--line-strong);border-radius:3px;padding:20px;background:var(--paper-050);}
   .doc-upload{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
   .doc-upload-btn{padding:10px 18px;font-size:12.5px;}
-  .doc-upload-status{font-size:13.5px;color:var(--ink-600);}
-  .doc-upload-status.chosen{color:var(--signal-green);font-weight:500;}
+  /* Each chosen file gets its own row, kept until explicitly removed --
+     picking files again (clicking "Alege fișiere" a second time) adds
+     to this list instead of replacing it, since a native <input> would
+     otherwise discard whatever was chosen the first time around. */
+  .doc-file-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;}
+  .doc-file-list:empty{display:none;}
+  .doc-file-item{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--ink-700);background:var(--paper-000);border:1px solid var(--line);border-radius:3px;padding:8px 10px;}
+  .doc-file-item .doc-file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .doc-file-remove{flex-shrink:0;background:none;border:none;color:var(--ink-400);cursor:pointer;font-size:18px;line-height:1;padding:0 2px;}
+  .doc-file-remove:hover{color:var(--copper-500);}
+  .doc-file-empty{font-size:13.5px;color:var(--ink-600);}
   .doc-upload-hint{font-size:12px;color:var(--ink-400);margin-top:10px;}
 
   .request-actions{display:flex;gap:14px;margin-top:8px;justify-content:space-between;align-items:center;}
@@ -546,8 +555,8 @@
           <div class="doc-upload">
             <label class="btn btn-ghost doc-upload-btn" for="doc1-input" data-i18n="avize_choose_file_btn">Alege fișiere</label>
             <input type="file" id="doc1-input" accept=".pdf" multiple hidden>
-            <span class="doc-upload-status" id="doc1-status" data-i18n="avize_no_file_chosen">Niciun fișier selectat</span>
           </div>
+          <ul class="doc-file-list" id="doc1-list"></ul>
           <div class="doc-upload-hint" data-i18n="avize_doc_hint">Format acceptat: PDF. Puteți selecta mai multe fișiere.</div>
         </div>
         <div class="field doc-field">
@@ -555,8 +564,8 @@
           <div class="doc-upload">
             <label class="btn btn-ghost doc-upload-btn" for="doc2-input" data-i18n="avize_choose_file_btn">Alege fișiere</label>
             <input type="file" id="doc2-input" accept=".pdf" multiple hidden>
-            <span class="doc-upload-status" id="doc2-status" data-i18n="avize_no_file_chosen">Niciun fișier selectat</span>
           </div>
+          <ul class="doc-file-list" id="doc2-list"></ul>
           <div class="doc-upload-hint" data-i18n="avize_doc_hint">Format acceptat: PDF. Puteți selecta mai multe fișiere.</div>
         </div>
 
@@ -750,28 +759,87 @@
   });
 
   // Step 2 -> 3: both documents have to be chosen AND actually uploaded
-  // (via avize-upload) before moving on.
+  // (via avize-upload) before moving on. writtenFiles/drawnFiles are
+  // accumulated in JS rather than read straight off the <input> each
+  // time -- a native file input REPLACES its whole FileList on every
+  // pick, so choosing a second file the normal way (clicking "Alege
+  // fișiere" again) would otherwise silently drop the first one.
   const doc1Input = document.getElementById('doc1-input');
   const doc2Input = document.getElementById('doc2-input');
-  const doc1Status = document.getElementById('doc1-status');
-  const doc2Status = document.getElementById('doc2-status');
+  const doc1List = document.getElementById('doc1-list');
+  const doc2List = document.getElementById('doc2-list');
   const step2ContinueBtn = document.getElementById('step2ContinueBtn');
   const step2Msg = document.getElementById('step2Msg');
 
-  function refreshDocStatus(input, statusEl){
-    const files = input.files;
-    if (files && files.length) {
-      const names = Array.from(files).map(f => f.name).join(', ');
-      statusEl.textContent = t('avize_files_chosen', { names });
-      statusEl.classList.add('chosen');
-    } else {
-      statusEl.textContent = t('avize_no_file_chosen');
-      statusEl.classList.remove('chosen');
-    }
-    step2ContinueBtn.disabled = !(doc1Input.files.length && doc2Input.files.length);
+  let writtenFiles = [];
+  let drawnFiles = [];
+
+  function fileKey(f){ return f.name + '::' + f.size + '::' + f.lastModified; }
+
+  function addFiles(targetArr, newFiles){
+    const existingKeys = new Set(targetArr.map(fileKey));
+    newFiles.forEach(f => {
+      const k = fileKey(f);
+      if (!existingKeys.has(k)) { targetArr.push(f); existingKeys.add(k); }
+    });
   }
-  doc1Input.addEventListener('change', () => refreshDocStatus(doc1Input, doc1Status));
-  doc2Input.addEventListener('change', () => refreshDocStatus(doc2Input, doc2Status));
+
+  function renderDocList(files, listEl){
+    listEl.innerHTML = '';
+    if (!files.length) {
+      const li = document.createElement('li');
+      li.className = 'doc-file-empty';
+      li.textContent = t('avize_no_file_chosen');
+      listEl.appendChild(li);
+      return;
+    }
+    files.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.className = 'doc-file-item';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'doc-file-name';
+      nameSpan.textContent = f.name;
+      nameSpan.title = f.name;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'doc-file-remove';
+      removeBtn.dataset.index = String(i);
+      removeBtn.setAttribute('aria-label', t('avize_remove_file_label'));
+      removeBtn.textContent = '×';
+      li.append(nameSpan, removeBtn);
+      listEl.appendChild(li);
+    });
+  }
+
+  function refreshDocStatus(){
+    renderDocList(writtenFiles, doc1List);
+    renderDocList(drawnFiles, doc2List);
+    step2ContinueBtn.disabled = !(writtenFiles.length && drawnFiles.length);
+  }
+
+  doc1Input.addEventListener('change', () => {
+    addFiles(writtenFiles, Array.from(doc1Input.files));
+    doc1Input.value = ''; // reset so the same picker can be reopened to add more
+    refreshDocStatus();
+  });
+  doc2Input.addEventListener('change', () => {
+    addFiles(drawnFiles, Array.from(doc2Input.files));
+    doc2Input.value = '';
+    refreshDocStatus();
+  });
+  doc1List.addEventListener('click', (e) => {
+    const btn = e.target.closest('.doc-file-remove');
+    if (!btn) return;
+    writtenFiles.splice(Number(btn.dataset.index), 1);
+    refreshDocStatus();
+  });
+  doc2List.addEventListener('click', (e) => {
+    const btn = e.target.closest('.doc-file-remove');
+    if (!btn) return;
+    drawnFiles.splice(Number(btn.dataset.index), 1);
+    refreshDocStatus();
+  });
+  refreshDocStatus();
 
   async function uploadAvizeDoc(docType, file){
     const form = new FormData();
@@ -790,8 +858,6 @@
 
   step2ContinueBtn.addEventListener('click', async () => {
     hideMsg(step2Msg);
-    const writtenFiles = Array.from(doc1Input.files);
-    const drawnFiles = Array.from(doc2Input.files);
     if (!writtenFiles.length || !drawnFiles.length || !avizeRequestId) {
       showMsg(step2Msg, t('avize_missing_docs_error'));
       return;
@@ -820,10 +886,7 @@
   // language switch -- applyTranslations() in i18n.js only updates
   // elements with data-i18n*, which this text intentionally isn't,
   // since it also carries a filename.
-  window.addEventListener('langchange', () => {
-    refreshDocStatus(doc1Input, doc1Status);
-    refreshDocStatus(doc2Input, doc2Status);
-  });
+  window.addEventListener('langchange', refreshDocStatus);
 
   /* ============================================================
      COOKIE CONSENT BANNER — see index.html for the full policy
