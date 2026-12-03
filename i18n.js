@@ -247,7 +247,7 @@ ro: {
   avize_f_city_label: "Localitate",
   avize_f_city_ph: "Localitate",
   avize_f_county_label: "Județ",
-  avize_f_county_ph: "Județ",
+  avize_f_county_ph: "Alegeți județul",
 
   // Contact section
   contact_eyebrow: "Contact",
@@ -536,7 +536,7 @@ en: {
   avize_f_city_label: "City",
   avize_f_city_ph: "City",
   avize_f_county_label: "County",
-  avize_f_county_ph: "County",
+  avize_f_county_ph: "Select county",
 
   contact_eyebrow: "Contact",
   contact_h2: "Have a project in mind?",
@@ -819,7 +819,7 @@ hu: {
   avize_f_city_label: "Település",
   avize_f_city_ph: "Település",
   avize_f_county_label: "Megye",
-  avize_f_county_ph: "Megye",
+  avize_f_county_ph: "Válasszon megyét",
 
   contact_eyebrow: "Kapcsolat",
   contact_h2: "Van egy projektje?",
