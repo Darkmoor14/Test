@@ -390,8 +390,8 @@
             <input type="text" id="pf-street" placeholder="Stradă, număr" data-i18n-placeholder="avize_f_street_ph" required>
           </div>
           <div class="field">
-            <label data-i18n="avize_f_zip_label">Cod poștal</label>
-            <input type="text" id="pf-zip" placeholder="Cod poștal" data-i18n-placeholder="avize_f_zip_ph" required>
+            <label data-i18n-html="avize_f_zip_label_html">Cod poștal <span class="opt">(opțional)</span></label>
+            <input type="text" id="pf-zip" placeholder="Cod poștal" data-i18n-placeholder="avize_f_zip_ph">
           </div>
           <div class="field">
             <label data-i18n="avize_f_city_label">Localitate</label>
@@ -468,8 +468,8 @@
             <input type="text" id="wk-street" placeholder="Stradă, număr" data-i18n-placeholder="avize_f_street_ph" required>
           </div>
           <div class="field">
-            <label data-i18n="avize_f_zip_label">Cod poștal</label>
-            <input type="text" id="wk-zip" placeholder="Cod poștal" data-i18n-placeholder="avize_f_zip_ph" required>
+            <label data-i18n-html="avize_f_zip_label_html">Cod poștal <span class="opt">(opțional)</span></label>
+            <input type="text" id="wk-zip" placeholder="Cod poștal" data-i18n-placeholder="avize_f_zip_ph">
           </div>
           <div class="field">
             <label data-i18n="avize_f_city_label">Localitate</label>
@@ -721,7 +721,7 @@
       p_pf_name: document.getElementById('pf-name').value.trim(),
       p_pf_cui: document.getElementById('pf-cui').value.trim() || null,
       p_pf_street: document.getElementById('pf-street').value.trim(),
-      p_pf_zip: document.getElementById('pf-zip').value.trim(),
+      p_pf_zip: document.getElementById('pf-zip').value.trim() || null,
       p_pf_city: document.getElementById('pf-city').value.trim(),
       p_pf_county: document.getElementById('pf-county').value,
       p_pf_email: document.getElementById('pf-email').value.trim(),
@@ -729,7 +729,7 @@
       p_wk_user: document.getElementById('wk-user').value.trim(),
       p_wk_type: document.getElementById('wk-type').value.trim(),
       p_wk_street: document.getElementById('wk-street').value.trim(),
-      p_wk_zip: document.getElementById('wk-zip').value.trim(),
+      p_wk_zip: document.getElementById('wk-zip').value.trim() || null,
       p_wk_city: document.getElementById('wk-city').value.trim(),
       p_wk_county: document.getElementById('wk-county').value,
       p_captcha_token: captchaToken,
