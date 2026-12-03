@@ -284,12 +284,8 @@ Deno.serve(async (req) => {
           : "<p>lipsă</p>";
 
       const customerHtml = `
-        <h2>Solicitarea dvs. de aviz de amplasament a fost înregistrată</h2>
-        <p>Numărul de înregistrare al solicitării dumneavoastră este:</p>
-        <p style="font-size:22px;font-weight:bold;">${p.registration_number}</p>
-        <p><strong>Nume / Firmă:</strong> ${p.pf_name}</p>
-        <p><strong>Tipul lucrărilor:</strong> ${p.wk_type}</p>
-        <p>Vă mulțumim! Echipa Insta Grup va procesa solicitarea dumneavoastră.</p>
+        <p>Bună ziua,</p>
+        <p>Cererea dvs. a fost înregistrată cu nr: <strong>${p.registration_number}</strong></p>
       `;
       const internalHtml = `
         <h2>Solicitare aviz de amplasament plătită — ${p.registration_number}</h2>
@@ -312,7 +308,7 @@ Deno.serve(async (req) => {
         <p>Plată confirmată la ${p.paid_at}.</p>
       `;
 
-      await client.send({ from: smtpUser, to: p.pf_email, subject: `Solicitare aviz de amplasament înregistrată — ${p.registration_number}`, html: customerHtml });
+      await client.send({ from: smtpUser, to: p.pf_email, subject: `Avize de amplasament Nr: ${p.registration_number}`, html: customerHtml });
       await client.send({ from: smtpUser, to: "avize@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
       await client.close();
 
