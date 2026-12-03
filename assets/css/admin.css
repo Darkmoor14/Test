@@ -1587,6 +1587,11 @@
   }
   .status-pill-active{background:var(--copper-050);color:var(--copper-500);}
   .status-pill-done{background:var(--signal-green-bright-bg);color:var(--signal-green-bright);}
+  /* Avize de amplasament's Documente cell -- one row per doc_type (Parte
+     scrisă / Parte desenată), each possibly holding several files. */
+  .avize-doc-group{margin-bottom:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .avize-doc-group:last-child{margin-bottom:0;}
+  .avize-doc-missing{color:var(--ink-400);font-size:12.5px;}
   .overview-empty{padding:24px;text-align:center;color:var(--ink-400);font-size:13px;}
   .ticket-link{color:var(--signal-blue);text-decoration:underline;text-underline-offset:2px;font-weight:500;}
   .ticket-link:hover{color:var(--signal-blue-hover);}

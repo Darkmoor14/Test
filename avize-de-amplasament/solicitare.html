@@ -535,20 +535,20 @@
         <div class="field doc-field">
           <label data-i18n="avize_doc1_label">Parte scrisă</label>
           <div class="doc-upload">
-            <label class="btn btn-ghost doc-upload-btn" for="doc1-input" data-i18n="avize_choose_file_btn">Alege fișier</label>
-            <input type="file" id="doc1-input" accept=".pdf" hidden>
+            <label class="btn btn-ghost doc-upload-btn" for="doc1-input" data-i18n="avize_choose_file_btn">Alege fișiere</label>
+            <input type="file" id="doc1-input" accept=".pdf" multiple hidden>
             <span class="doc-upload-status" id="doc1-status" data-i18n="avize_no_file_chosen">Niciun fișier selectat</span>
           </div>
-          <div class="doc-upload-hint" data-i18n="avize_doc_hint">Format acceptat: PDF</div>
+          <div class="doc-upload-hint" data-i18n="avize_doc_hint">Format acceptat: PDF. Puteți selecta mai multe fișiere.</div>
         </div>
         <div class="field doc-field">
           <label data-i18n="avize_doc2_label">Parte desenată</label>
           <div class="doc-upload">
-            <label class="btn btn-ghost doc-upload-btn" for="doc2-input" data-i18n="avize_choose_file_btn">Alege fișier</label>
-            <input type="file" id="doc2-input" accept=".pdf" hidden>
+            <label class="btn btn-ghost doc-upload-btn" for="doc2-input" data-i18n="avize_choose_file_btn">Alege fișiere</label>
+            <input type="file" id="doc2-input" accept=".pdf" multiple hidden>
             <span class="doc-upload-status" id="doc2-status" data-i18n="avize_no_file_chosen">Niciun fișier selectat</span>
           </div>
-          <div class="doc-upload-hint" data-i18n="avize_doc_hint">Format acceptat: PDF</div>
+          <div class="doc-upload-hint" data-i18n="avize_doc_hint">Format acceptat: PDF. Puteți selecta mai multe fișiere.</div>
         </div>
 
         <div class="request-actions">
@@ -749,15 +749,16 @@
   const step2Msg = document.getElementById('step2Msg');
 
   function refreshDocStatus(input, statusEl){
-    const file = input.files && input.files[0];
-    if (file) {
-      statusEl.textContent = t('avize_file_chosen', { name: file.name });
+    const files = input.files;
+    if (files && files.length) {
+      const names = Array.from(files).map(f => f.name).join(', ');
+      statusEl.textContent = t('avize_files_chosen', { names });
       statusEl.classList.add('chosen');
     } else {
       statusEl.textContent = t('avize_no_file_chosen');
       statusEl.classList.remove('chosen');
     }
-    step2ContinueBtn.disabled = !(doc1Input.files[0] && doc2Input.files[0]);
+    step2ContinueBtn.disabled = !(doc1Input.files.length && doc2Input.files.length);
   }
   doc1Input.addEventListener('change', () => refreshDocStatus(doc1Input, doc1Status));
   doc2Input.addEventListener('change', () => refreshDocStatus(doc2Input, doc2Status));
@@ -779,16 +780,19 @@
 
   step2ContinueBtn.addEventListener('click', async () => {
     hideMsg(step2Msg);
-    const file1 = doc1Input.files[0];
-    const file2 = doc2Input.files[0];
-    if (!file1 || !file2 || !avizeRequestId) {
+    const writtenFiles = Array.from(doc1Input.files);
+    const drawnFiles = Array.from(doc2Input.files);
+    if (!writtenFiles.length || !drawnFiles.length || !avizeRequestId) {
       showMsg(step2Msg, t('avize_missing_docs_error'));
       return;
     }
     step2ContinueBtn.disabled = true;
     step2ContinueBtn.textContent = t('avize_step2_uploading');
     try {
-      await Promise.all([uploadAvizeDoc('written', file1), uploadAvizeDoc('drawn', file2)]);
+      await Promise.all([
+        ...writtenFiles.map(file => uploadAvizeDoc('written', file)),
+        ...drawnFiles.map(file => uploadAvizeDoc('drawn', file)),
+      ]);
       goToStep(3);
     } catch (err) {
       console.error(err);

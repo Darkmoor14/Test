@@ -1,10 +1,15 @@
 // Supabase Edge Function: avize-upload
 // ---------------------------------------------------------------
-// Accepts one of the two PDF documents (Parte scrisă / Parte desenată)
-// for a public "Avize de amplasament" request and stores it in the
-// private avize-documents bucket -- via the service role, so this is
-// the ONLY way a document ever lands in that bucket (there is no
-// anon/public storage policy on it at all; see the migration).
+// Accepts one PDF file at a time for one of the two document types
+// (Parte scrisă / Parte desenată) of a public "Avize de amplasament"
+// request and stores it in the private avize-documents bucket -- via
+// the service role, so this is the ONLY way a document ever lands in
+// that bucket (there is no anon/public storage policy on it at all;
+// see the migration). Each doc_type can have any number of files --
+// the client calls this once per file (see solicitare.html, which
+// lets the submitter pick several files per slot) -- so every upload
+// gets its own row in avize_request_documents rather than overwriting
+// a single fixed path.
 //
 // Anonymous visitors call this directly (no session), so everything
 // here is re-validated server-side rather than trusted from the
@@ -62,7 +67,7 @@ Deno.serve(async (req) => {
 
     const { data: reqRow, error: fetchError } = await admin
       .from("avize_requests")
-      .select("id, status, doc_written_path, doc_drawn_path")
+      .select("id, status")
       .eq("id", requestId)
       .single();
     if (fetchError || !reqRow) return json({ error: "Solicitarea nu a fost găsită." }, 404);
@@ -71,23 +76,48 @@ Deno.serve(async (req) => {
     // final.
     if (reqRow.status === "paid") return json({ error: "Această solicitare a fost deja plătită; documentele nu mai pot fi modificate." }, 409);
 
-    const path = `${requestId}/${docType}.pdf`;
+    // Unique path per file (not just per doc_type) -- several files can
+    // now share the same doc_type, and original filenames aren't
+    // guaranteed unique or storage-safe on their own.
+    const safeFileName = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-120) || "document.pdf";
+    const path = `${requestId}/${docType}/${crypto.randomUUID()}-${safeFileName}`;
     const bytes = new Uint8Array(await file.arrayBuffer());
     const { error: uploadError } = await admin.storage
       .from("avize-documents")
-      .upload(path, bytes, { contentType: "application/pdf", upsert: true });
+      .upload(path, bytes, { contentType: "application/pdf" });
     if (uploadError) {
       console.error(uploadError);
       return json({ error: "Încărcarea fișierului a eșuat. Încercați din nou." }, 500);
     }
 
-    const pathColumn = docType === "written" ? "doc_written_path" : "doc_drawn_path";
-    const otherPathPresent = docType === "written" ? !!reqRow.doc_drawn_path : !!reqRow.doc_written_path;
-    const update: Record<string, unknown> = { [pathColumn]: path, updated_at: new Date().toISOString() };
-    // Both documents now present -> ready for payment. A request that's
-    // already past 'pending_documents' (re-uploading one doc again)
-    // keeps whatever status it already has (still 'pending_payment').
-    if (otherPathPresent && reqRow.status === "pending_documents") update.status = "pending_payment";
+    const { error: insertError } = await admin.from("avize_request_documents").insert({
+      request_id: requestId,
+      doc_type: docType,
+      storage_path: path,
+      file_name: file.name,
+    });
+    if (insertError) {
+      console.error(insertError);
+      return json({ error: "Fișierul a fost încărcat, dar salvarea lui a eșuat. Contactați-ne." }, 500);
+    }
+
+    // Both document types now have at least one file -> ready for
+    // payment. A request that's already past 'pending_documents' (e.g.
+    // adding one more file to a type that already qualified) keeps
+    // whatever status it already has (still 'pending_payment').
+    const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (reqRow.status === "pending_documents") {
+      const { data: docRows, error: docsError } = await admin
+        .from("avize_request_documents")
+        .select("doc_type")
+        .eq("request_id", requestId);
+      if (docsError) {
+        console.error(docsError);
+        return json({ error: "Fișierul a fost încărcat, dar verificarea stării solicitării a eșuat. Contactați-ne." }, 500);
+      }
+      const docTypesPresent = new Set((docRows || []).map((d) => d.doc_type));
+      if (docTypesPresent.has("written") && docTypesPresent.has("drawn")) update.status = "pending_payment";
+    }
 
     const { error: updateError } = await admin.from("avize_requests").update(update).eq("id", requestId);
     if (updateError) {
