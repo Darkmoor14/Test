@@ -308,8 +308,15 @@ Deno.serve(async (req) => {
         <p>Plată confirmată la ${p.paid_at}.</p>
       `;
 
-      await client.send({ from: smtpUser, to: p.pf_email, subject: `Avize de amplasament Nr: ${p.registration_number}`, html: customerHtml });
-      await client.send({ from: smtpUser, to: "avize@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
+      // Sent as avize@insta-grup.ro specifically -- unlike every other
+      // notification type here, which sends as whatever mailbox
+      // SMTP_USER authenticates with (e.g. sesizari@insta-grup.ro).
+      // The mail server still authenticates the connection with
+      // smtpUser/smtpPass; only the From header on these two messages
+      // differs.
+      const avizeFrom = "avize@insta-grup.ro";
+      await client.send({ from: avizeFrom, to: p.pf_email, subject: `Avize de amplasament Nr: ${p.registration_number}`, html: customerHtml });
+      await client.send({ from: avizeFrom, to: "avize@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
       await client.close();
 
       return new Response(
