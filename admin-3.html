@@ -112,6 +112,7 @@
           <button type="button" class="admin-tab category-topbar-item" data-tab="backlog">Avarii rețele</button>
           <button type="button" class="admin-tab category-topbar-item" data-tab="lps">Proiecte LPS</button>
           <button type="button" class="admin-tab category-topbar-item" data-tab="workorders">Programe lucrări</button>
+          <button type="button" class="admin-tab category-topbar-item" data-tab="avize">Avize de amplasament</button>
         </div>
 
         <div class="category-topbar" id="categoryTopbarErp" data-category-topbar="erp">
@@ -360,6 +361,33 @@
 
     <div class="admin-panel" id="panel-backlog">
       <div id="reactBacklogPanelRoot"></div>
+    </div>
+
+    <div class="admin-panel" id="panel-avize">
+      <div class="toolbar">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div class="result-count" id="avizeRequestsCount"></div>
+        </div>
+      </div>
+      <div class="overview-table-wrap">
+        <table class="overview-table" id="avizeRequestsTable">
+          <colgroup>
+            <col style="width:14%"><col style="width:10%"><col style="width:18%">
+            <col style="width:16%"><col style="width:12%"><col style="width:30%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Nr. înregistrare</th>
+              <th>Data</th>
+              <th>Nume/Firmă</th>
+              <th>Tip lucrări</th>
+              <th>Status</th>
+              <th>Documente</th>
+            </tr>
+          </thead>
+          <tbody id="avizeRequestsTableBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="admin-panel" id="panel-erp-home">
@@ -1404,7 +1432,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="assets/js/data-services.js?v=20261019a"></script>
-<script src="assets/js/admin-core.js?v=20261127a"></script>
+<script src="assets/js/admin-core.js?v=20261203a"></script>
 <!-- Built from admin-react/ (source: admin-react/src/mount.tsx) — do not
      hand-edit this file, rebuild it instead:
        cd admin-react && npx vite build --config vite.mount.config.ts
@@ -1496,7 +1524,7 @@
   })();
 </script>
 <script src="assets/js/features/system-status.js?v=20261019b"></script>
-<script src="assets/js/features/lps.js?v=20261127b"></script>
+<script src="assets/js/features/lps.js?v=20261203a"></script>
 <script src="assets/js/features/tickets.js?v=20261127a"></script>
 <!-- projects.js and work-orders.js are gone: Proiecte publice, Avarii
      rețele, and Programe lucrări are now admin-react/'s features/projects/
@@ -1505,6 +1533,7 @@
      than trimmed. -->
 <script src="assets/js/features/erp.js?v=20261127a"></script>
 <script src="assets/js/features/hr.js?v=20261127b"></script>
+<script src="assets/js/features/avize.js?v=20261203a"></script>
 <script src="assets/js/features/excel.js?v=20261127a"></script>
 <script src="assets/js/features/search.js?v=20261127a"></script>
 
@@ -1563,6 +1592,10 @@
     <button type="button" class="mobile-tab-btn" data-tab="workorders">
       <span class="mtb-dash"></span>
       <span>Programe lucrări</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-tab="avize">
+      <span class="mtb-dash"></span>
+      <span>Avize de amplasament</span>
     </button>
     <button type="button" class="mobile-tab-btn" data-tab="erp-home">
       <span class="mtb-dash"></span>

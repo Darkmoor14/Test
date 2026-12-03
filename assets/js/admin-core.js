@@ -236,6 +236,7 @@
       backlog: god || modulePermission('proiecte') === 'write',
       lps: god || modulePermission('proiecte') === 'write',
       workorders: god || modulePermission('proiecte') === 'write',
+      avize: god || modulePermission('proiecte') === 'write',
       'erp-home': god || modulePermission('erp') === 'write',
       equipment: god || modulePermission('erp') === 'write',
       machines: god || modulePermission('erp') === 'write',

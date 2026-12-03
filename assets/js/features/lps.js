@@ -747,6 +747,7 @@
     backlog: 'Avarii rețele',
     lps: 'Proiecte LPS',
     workorders: 'Programe lucrări',
+    avize: 'Avize de amplasament',
     'erp-home': 'Resurse și inventar',
     equipment: 'Echipamente',
     machines: 'Parc Auto',
@@ -771,7 +772,7 @@
   // the sidebar markup and applyRolePermissionsToUI.
   const TAB_CATEGORY = {
     overview: 'tickets', 'tickets-functional': 'tickets', 'tickets-accident': 'tickets', reports: 'tickets',
-    'projects-home': 'projects', projects: 'projects', backlog: 'projects', lps: 'projects', workorders: 'projects',
+    'projects-home': 'projects', projects: 'projects', backlog: 'projects', lps: 'projects', workorders: 'projects', avize: 'projects',
     'erp-home': 'erp', equipment: 'erp', machines: 'erp', 'machines-fuel-report': 'erp', materials: 'erp', products: 'erp',
     'hr-home': 'hr', 'hr-employees': 'hr', 'hr-worktime': 'hr', 'hr-vacation': 'hr', docs: 'docs',
     status: 'status', 'status-improve': 'status', 'status-audit': 'status', 'status-stats': 'status', 'status-roles': 'status',
@@ -907,6 +908,7 @@
       // line, pushing all the content down ~80-100px further than
       // every other tab in the app.
       projects: true, backlog: true,
+      avize: true,
     };
     const topbarTitleEl = document.getElementById('topbarTitle');
     if (topbarTitleEl) topbarTitleEl.textContent = tabKey === 'home' ? 'Acasă' : (REDUNDANT_TITLE_TABS[tabKey] ? '' : (BREADCRUMB_TABS[tabKey] || ''));
@@ -950,6 +952,7 @@
     else if (tabKey === 'hr-home' || tabKey === 'hr-employees') { if (typeof loadHrEmployees === 'function') loadHrEmployees(); }
     else if (tabKey === 'hr-worktime') { if (typeof loadHrWorktime === 'function') loadHrWorktime(); }
     else if (tabKey === 'hr-vacation') { if (typeof loadHrVacation === 'function') loadHrVacation(); }
+    else if (tabKey === 'avize') { if (typeof loadAvizeRequests === 'function') loadAvizeRequests(); }
     // A reload, browser back/forward, or a direct hash landing calls
     // openAdminTab without ever going through an .erp-machines-subcat-btn
     // click, so nothing has told it which subcategory button to light up

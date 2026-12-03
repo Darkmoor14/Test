@@ -231,6 +231,10 @@
   .back-link{font-family:var(--mono);font-size:13px;color:var(--ink-900);cursor:pointer;transition:color .2s;}
   .back-link:hover{color:var(--copper-600);}
 
+  .form-msg{padding:16px 18px;border-radius:3px;font-size:14px;margin-top:20px;display:none;}
+  .form-msg.show{display:block;}
+  .form-msg.error{background:var(--signal-red-bg);border:1px solid rgba(181,80,47,0.35);color:var(--signal-red);}
+
   .request-step{display:none;}
   .request-step.active{display:block;}
 
@@ -516,11 +520,14 @@
             </select>
           </div>
 
+          <div class="cf-turnstile" id="avizeCaptcha" data-sitekey="0x4AAAAAAEyundb1gymMWT4I" style="margin:16px 0;"></div>
+
           <div class="request-actions">
             <span></span>
             <button type="submit" class="btn btn-primary" id="step1ContinueBtn" data-i18n="avize_continue_btn">Continuă →</button>
           </div>
         </form>
+        <div class="form-msg error" id="step1Msg"></div>
       </div>
 
       <!-- STEP 2: DOCUMENT UPLOAD -->
@@ -548,6 +555,7 @@
           <span class="back-link" id="backBtn2" data-i18n="back_link">← Înapoi</span>
           <button type="button" class="btn btn-primary" id="step2ContinueBtn" disabled data-i18n="avize_continue_btn">Continuă →</button>
         </div>
+        <div class="form-msg error" id="step2Msg"></div>
       </div>
 
       <!-- STEP 3: PAYMENT (PLACEHOLDER) -->
@@ -637,8 +645,18 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script src="../i18n.js"></script>
 <script>
+  const SUPABASE_URL = "https://ebuigyyjifnjiuzsgpih.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_aXC8Q_v2faRB0uEAlZYFog_JreYGXvq";
+  // persistSession: false — same reasoning as raportare.html: this page
+  // never logs anyone in, and without this a staff member's own admin.html
+  // login sitting in the same browser's localStorage would get silently
+  // picked up here too.
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+
   /* ============================================================
      LEGAL MODALS (GDPR / Termeni și Condiții) — same pattern used
      on every page, so the footer buttons work here too.
@@ -648,10 +666,14 @@
   document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape'){ document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id)); } });
 
   /* ============================================================
-     REQUEST WIZARD — three steps, all client-side for now (no
-     backend yet, per plan: build the frontend flow first). Step 1
-     (contact form) and step 2 (document upload) just gate moving
-     forward; step 3 is a placeholder until online payment exists.
+     REQUEST WIZARD — three steps. Step 1 submits the contact details
+     to submit_avize_request() (captcha + rate-limited, same pattern
+     raportare.html's create_ticket() call uses) and gets back the new
+     row's id; step 2 uploads both documents against that id via the
+     avize-upload edge function; step 3 stays a placeholder until
+     online payment exists (nothing to submit there yet — see
+     avize_payment_pending's own copy, which already reflects this:
+     staff will reach out to arrange payment).
      ============================================================ */
   const step1 = document.getElementById('step-1');
   const step2 = document.getElementById('step-2');
@@ -665,20 +687,66 @@
     [ind1, ind2, ind3].forEach((el, i) => el.classList.toggle('active', i === n - 1));
     document.querySelector('.request-shell').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  function showMsg(el, text){ el.textContent = text; el.classList.add('show'); }
+  function hideMsg(el){ el.classList.remove('show'); el.textContent = ''; }
 
-  // Step 1 -> 2: native HTML5 validation (required Nume/Telefon) gates
-  // advancing, same pattern raportare.html's own ticket form uses.
-  document.getElementById('contactForm').addEventListener('submit', (e) => {
+  // Set once step 1 is saved -- step 2's uploads and any later action
+  // all key off this, rather than re-deriving which request is "current"
+  // from anything in the DOM.
+  let avizeRequestId = null;
+
+  const contactForm = document.getElementById('contactForm');
+  const step1ContinueBtn = document.getElementById('step1ContinueBtn');
+  const step1Msg = document.getElementById('step1Msg');
+
+  contactForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    hideMsg(step1Msg);
+    step1ContinueBtn.disabled = true;
+    step1ContinueBtn.textContent = t('avize_step1_sending');
+
+    const captchaToken = document.querySelector('#avizeCaptcha [name="cf-turnstile-response"]')?.value || '';
+
+    const { data, error } = await supabaseClient.rpc('submit_avize_request', {
+      p_pf_name: document.getElementById('pf-name').value.trim(),
+      p_pf_cui: document.getElementById('pf-cui').value.trim() || null,
+      p_pf_street: document.getElementById('pf-street').value.trim(),
+      p_pf_zip: document.getElementById('pf-zip').value.trim(),
+      p_pf_city: document.getElementById('pf-city').value.trim(),
+      p_pf_county: document.getElementById('pf-county').value,
+      p_pf_email: document.getElementById('pf-email').value.trim(),
+      p_pf_phone: document.getElementById('pf-phone').value.trim(),
+      p_wk_user: document.getElementById('wk-user').value.trim(),
+      p_wk_type: document.getElementById('wk-type').value.trim(),
+      p_wk_street: document.getElementById('wk-street').value.trim(),
+      p_wk_zip: document.getElementById('wk-zip').value.trim(),
+      p_wk_city: document.getElementById('wk-city').value.trim(),
+      p_wk_county: document.getElementById('wk-county').value,
+      p_captcha_token: captchaToken,
+    });
+
+    step1ContinueBtn.disabled = false;
+    step1ContinueBtn.textContent = t('avize_continue_btn');
+
+    if (error) {
+      console.error(error);
+      showMsg(step1Msg, error.message && error.message.toLowerCase().includes('captcha') ? t('avize_captcha_error') : t('avize_step1_error'));
+      if (window.turnstile) turnstile.reset('#avizeCaptcha');
+      return;
+    }
+
+    avizeRequestId = data;
     goToStep(2);
   });
 
-  // Step 2 -> 3: both documents have to be chosen first.
+  // Step 2 -> 3: both documents have to be chosen AND actually uploaded
+  // (via avize-upload) before moving on.
   const doc1Input = document.getElementById('doc1-input');
   const doc2Input = document.getElementById('doc2-input');
   const doc1Status = document.getElementById('doc1-status');
   const doc2Status = document.getElementById('doc2-status');
   const step2ContinueBtn = document.getElementById('step2ContinueBtn');
+  const step2Msg = document.getElementById('step2Msg');
 
   function refreshDocStatus(input, statusEl){
     const file = input.files && input.files[0];
@@ -693,7 +761,43 @@
   }
   doc1Input.addEventListener('change', () => refreshDocStatus(doc1Input, doc1Status));
   doc2Input.addEventListener('change', () => refreshDocStatus(doc2Input, doc2Status));
-  step2ContinueBtn.addEventListener('click', () => goToStep(3));
+
+  async function uploadAvizeDoc(docType, file){
+    const form = new FormData();
+    form.append('request_id', avizeRequestId);
+    form.append('doc_type', docType);
+    form.append('file', file);
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/avize-upload`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY },
+      body: form,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    return body;
+  }
+
+  step2ContinueBtn.addEventListener('click', async () => {
+    hideMsg(step2Msg);
+    const file1 = doc1Input.files[0];
+    const file2 = doc2Input.files[0];
+    if (!file1 || !file2 || !avizeRequestId) {
+      showMsg(step2Msg, t('avize_missing_docs_error'));
+      return;
+    }
+    step2ContinueBtn.disabled = true;
+    step2ContinueBtn.textContent = t('avize_step2_uploading');
+    try {
+      await Promise.all([uploadAvizeDoc('written', file1), uploadAvizeDoc('drawn', file2)]);
+      goToStep(3);
+    } catch (err) {
+      console.error(err);
+      showMsg(step2Msg, t('avize_step2_upload_error'));
+    } finally {
+      step2ContinueBtn.disabled = false;
+      step2ContinueBtn.textContent = t('avize_continue_btn');
+    }
+  });
 
   document.getElementById('backBtn2').addEventListener('click', () => goToStep(1));
   document.getElementById('backBtn3').addEventListener('click', () => goToStep(2));

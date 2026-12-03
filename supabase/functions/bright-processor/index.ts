@@ -4,13 +4,16 @@
 // cPanel mailboxes (mail.whmpanels.com), via SMTP — no third-party
 // email service (EmailJS, etc.) involved.
 //
-// Four notification types, one hardcoded recipient each — the
-// browser (or trigger — see below) never gets to pick a "to" address:
+// Notification types, hardcoded recipient(s) each — the browser (or
+// trigger — see below) never gets to pick a "to" address:
 //   - "ticket"         -> sesizari@insta-grup.ro
 //   - "contact"        -> office@insta-grup.ro
 //   - "report_needed"  -> vlasbogdan@insta-grup.ro
 //   - "error"          -> vlasbogdan@insta-grup.ro
 //   - "backup"         -> vlasbogdan@insta-grup.ro
+//   - "avize_paid"     -> the submitter's own email (confirmation) AND
+//                         office@insta-grup.ro (internal, with the two
+//                         uploaded documents as signed download links)
 //
 // WHO CAN CALL THIS (security fix — see supabase/sql/README.md):
 // this function used to accept any request carrying just the public
@@ -115,6 +118,44 @@ async function loadTrustedPayloadFromTrigger(req: Request): Promise<Record<strin
     };
   }
 
+  if (body.type === "avize_paid" && body.avize_request_id) {
+    const { data, error } = await admin
+      .from("avize_requests")
+      .select(
+        "registration_number, pf_name, pf_cui, pf_street, pf_zip, pf_city, pf_county, pf_email, pf_phone, " +
+        "wk_user, wk_type, wk_street, wk_zip, wk_city, wk_county, doc_written_path, doc_drawn_path, paid_at",
+      )
+      .eq("id", body.avize_request_id)
+      .single();
+    if (error || !data) return new Response("avize request not found", { status: 404 });
+
+    // Signed links rather than raw attachments -- keeps the email small
+    // and avoids depending on the mailbox's own attachment size limit,
+    // at the cost of staff needing one click to open each document.
+    // 7 days is comfortably longer than this would normally sit unread.
+    const expiresInSeconds = 60 * 60 * 24 * 7;
+    const [writtenUrlRes, drawnUrlRes] = await Promise.all([
+      data.doc_written_path
+        ? admin.storage.from("avize-documents").createSignedUrl(data.doc_written_path, expiresInSeconds)
+        : Promise.resolve({ data: null }),
+      data.doc_drawn_path
+        ? admin.storage.from("avize-documents").createSignedUrl(data.doc_drawn_path, expiresInSeconds)
+        : Promise.resolve({ data: null }),
+    ]);
+
+    return {
+      type: "avize_paid",
+      registration_number: data.registration_number || "-",
+      pf_name: data.pf_name, pf_cui: data.pf_cui || "-", pf_street: data.pf_street, pf_zip: data.pf_zip,
+      pf_city: data.pf_city, pf_county: data.pf_county, pf_email: data.pf_email, pf_phone: data.pf_phone,
+      wk_user: data.wk_user, wk_type: data.wk_type, wk_street: data.wk_street, wk_zip: data.wk_zip,
+      wk_city: data.wk_city, wk_county: data.wk_county,
+      doc_written_url: writtenUrlRes.data?.signedUrl || null,
+      doc_drawn_url: drawnUrlRes.data?.signedUrl || null,
+      paid_at: data.paid_at,
+    };
+  }
+
   if (body.type === "backup" && body.backup_run_id) {
     const { data, error } = await admin
       .from("backup_runs")
@@ -179,7 +220,7 @@ Deno.serve(async (req) => {
 
     const { type } = body as { type?: string };
 
-    if (type !== "ticket" && type !== "contact" && type !== "report_needed" && type !== "error" && type !== "backup") {
+    if (type !== "ticket" && type !== "contact" && type !== "report_needed" && type !== "error" && type !== "backup" && type !== "avize_paid") {
       return new Response(
         JSON.stringify({ error: "Invalid type" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -203,6 +244,53 @@ Deno.serve(async (req) => {
         auth: { username: smtpUser, password: smtpPass },
       },
     });
+
+    // avize_paid sends two different emails (customer confirmation +
+    // internal notification) in one call, unlike every other type here
+    // which sends exactly one -- handled as its own early-return branch
+    // rather than reshaping the single to/subject/html flow below for
+    // every type just to fit this one case.
+    if (type === "avize_paid") {
+      const p = body as Record<string, string>;
+      const addressLine = (street: string, zip: string, city: string, county: string) =>
+        `${street}, ${zip} ${city}, jud. ${county}`;
+
+      const customerHtml = `
+        <h2>Solicitarea dvs. de aviz de amplasament a fost înregistrată</h2>
+        <p>Numărul de înregistrare al solicitării dumneavoastră este:</p>
+        <p style="font-size:22px;font-weight:bold;">${p.registration_number}</p>
+        <p><strong>Nume / Firmă:</strong> ${p.pf_name}</p>
+        <p><strong>Tipul lucrărilor:</strong> ${p.wk_type}</p>
+        <p>Vă mulțumim! Echipa Insta Grup va procesa solicitarea dumneavoastră.</p>
+      `;
+      const internalHtml = `
+        <h2>Solicitare aviz de amplasament plătită — ${p.registration_number}</h2>
+        <h3>Date personale</h3>
+        <p><strong>Nume / Firmă:</strong> ${p.pf_name}</p>
+        <p><strong>CUI firmă:</strong> ${p.pf_cui}</p>
+        <p><strong>Adresă:</strong> ${addressLine(p.pf_street, p.pf_zip, p.pf_city, p.pf_county)}</p>
+        <p><strong>Email:</strong> ${p.pf_email}</p>
+        <p><strong>Telefon:</strong> ${p.pf_phone}</p>
+        <h3>Date despre lucrări</h3>
+        <p><strong>Utilizator:</strong> ${p.wk_user}</p>
+        <p><strong>Tipul lucrărilor:</strong> ${p.wk_type}</p>
+        <p><strong>Adresă lucrare:</strong> ${addressLine(p.wk_street, p.wk_zip, p.wk_city, p.wk_county)}</p>
+        <h3>Documente</h3>
+        <p><strong>Parte scrisă:</strong> ${p.doc_written_url ? `<a href="${p.doc_written_url}">Descarcă</a> (link valabil 7 zile)` : "lipsă"}</p>
+        <p><strong>Parte desenată:</strong> ${p.doc_drawn_url ? `<a href="${p.doc_drawn_url}">Descarcă</a> (link valabil 7 zile)` : "lipsă"}</p>
+        <h3>Plată</h3>
+        <p>Plată confirmată la ${p.paid_at}.</p>
+      `;
+
+      await client.send({ from: smtpUser, to: p.pf_email, subject: `Solicitare aviz de amplasament înregistrată — ${p.registration_number}`, html: customerHtml });
+      await client.send({ from: smtpUser, to: "office@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
+      await client.close();
+
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     let to: string, subject: string, html: string;
 
