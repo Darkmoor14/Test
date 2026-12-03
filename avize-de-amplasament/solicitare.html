@@ -194,6 +194,12 @@
   .step-indicator span.active{color:var(--copper-600);}
   .step-indicator .sep{color:var(--line-strong);}
 
+  .form-section-title{
+    font-family:var(--display);font-weight:600;font-size:16px;color:var(--ink-900);
+    margin:32px 0 18px;padding-top:24px;border-top:1px solid var(--line);
+  }
+  .form-section-title.first{margin-top:0;padding-top:0;border-top:none;}
+
   .field{margin-bottom:20px;}
   .field label{
     font-family:var(--mono);font-size:11.5px;text-transform:uppercase;
@@ -357,17 +363,64 @@
       <!-- STEP 1: CONTACT FORM -->
       <div class="request-step active" id="step-1">
         <form id="contactForm">
+          <div class="form-section-title first" data-i18n="avize_section_personal">Date personale</div>
           <div class="field">
-            <label data-i18n="f_name_label">Nume</label>
-            <input type="text" id="f-name" placeholder="Numele dvs." data-i18n-placeholder="f_name_ph" required>
+            <label data-i18n="avize_pf_name_label">Nume / Firmă</label>
+            <input type="text" id="pf-name" placeholder="Numele dvs. sau denumirea firmei" data-i18n-placeholder="avize_pf_name_ph" required>
           </div>
           <div class="field">
-            <label data-i18n="f_phone_label">Telefon</label>
-            <input type="tel" id="f-phone" placeholder="07xx xxx xxx" data-i18n-placeholder="f_phone_ph" required>
+            <label data-i18n-html="avize_pf_cui_label_html">CUI firmă <span class="opt">(opțional)</span></label>
+            <input type="text" id="pf-cui" placeholder="Ex: RO12345678" data-i18n-placeholder="avize_pf_cui_ph">
           </div>
           <div class="field">
-            <label data-i18n-html="f_email_label_html">Email <span class="opt">(opțional)</span></label>
-            <input type="email" id="f-email" placeholder="nume@exemplu.ro" data-i18n-placeholder="f_email_ph">
+            <label data-i18n="avize_f_street_label">Stradă și număr</label>
+            <input type="text" id="pf-street" placeholder="Stradă, număr" data-i18n-placeholder="avize_f_street_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_zip_label">Cod poștal</label>
+            <input type="text" id="pf-zip" placeholder="Cod poștal" data-i18n-placeholder="avize_f_zip_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_city_label">Localitate</label>
+            <input type="text" id="pf-city" placeholder="Localitate" data-i18n-placeholder="avize_f_city_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_county_label">Județ</label>
+            <input type="text" id="pf-county" placeholder="Județ" data-i18n-placeholder="avize_f_county_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_pf_email_label">Email</label>
+            <input type="email" id="pf-email" placeholder="nume@exemplu.ro" data-i18n-placeholder="avize_pf_email_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_pf_phone_label">Telefon</label>
+            <input type="tel" id="pf-phone" placeholder="07xx xxx xxx" data-i18n-placeholder="avize_pf_phone_ph" required>
+          </div>
+
+          <div class="form-section-title" data-i18n="avize_section_lucrari">Date despre lucrări</div>
+          <div class="field">
+            <label data-i18n="avize_wk_user_label">Utilizator</label>
+            <input type="text" id="wk-user" placeholder="Numele utilizatorului / beneficiarului lucrării" data-i18n-placeholder="avize_wk_user_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_wk_type_label">Tipul lucrărilor</label>
+            <input type="text" id="wk-type" placeholder="Ex: branșament electric, rețea de date..." data-i18n-placeholder="avize_wk_type_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_street_label">Stradă și număr</label>
+            <input type="text" id="wk-street" placeholder="Stradă, număr" data-i18n-placeholder="avize_f_street_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_zip_label">Cod poștal</label>
+            <input type="text" id="wk-zip" placeholder="Cod poștal" data-i18n-placeholder="avize_f_zip_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_city_label">Localitate</label>
+            <input type="text" id="wk-city" placeholder="Localitate" data-i18n-placeholder="avize_f_city_ph" required>
+          </div>
+          <div class="field">
+            <label data-i18n="avize_f_county_label">Județ</label>
+            <input type="text" id="wk-county" placeholder="Județ" data-i18n-placeholder="avize_f_county_ph" required>
           </div>
 
           <div class="request-actions">
