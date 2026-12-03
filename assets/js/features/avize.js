@@ -95,9 +95,9 @@
     if (paidBtn) {
       if (!confirm('Confirmi că plata pentru această solicitare a fost primită?')) return;
       paidBtn.disabled = true;
-      const { error } = await supabaseClient.rpc('mark_avize_request_paid', { p_id: paidBtn.dataset.id });
+      const { data: registrationNumber, error } = await supabaseClient.rpc('mark_avize_request_paid', { p_id: paidBtn.dataset.id });
       if (error) { console.error(error); paidBtn.disabled = false; showToast('Eroare: ' + error.message); return; }
-      showToast('Solicitare marcată ca plătită.');
+      showToast('Solicitare marcată ca plătită — Nr: ' + registrationNumber);
       loadAvizeRequests();
     }
   });

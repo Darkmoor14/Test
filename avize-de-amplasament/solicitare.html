@@ -596,7 +596,7 @@
         <div class="payment-pending success" id="paymentSuccessPanel" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6 9 17l-5-5"/></svg>
           <h3 data-i18n="avize_test_payment_success_title">Plată confirmată (mod testare)</h3>
-          <p data-i18n="avize_test_payment_success">Solicitarea a fost marcată ca plătită. Verificați email-ul pentru confirmare și numărul de înregistrare.</p>
+          <p id="paymentSuccessMessage"></p>
         </div>
 
         <div class="request-actions">
@@ -905,13 +905,14 @@
     hideMsg(step3Msg);
     if (!avizeRequestId) { showMsg(step3Msg, t('avize_test_payment_error')); return; }
     testCompletePaymentBtn.disabled = true;
-    const { error } = await supabaseClient.rpc('test_complete_avize_payment', { p_id: avizeRequestId });
+    const { data: registrationNumber, error } = await supabaseClient.rpc('test_complete_avize_payment', { p_id: avizeRequestId });
     testCompletePaymentBtn.disabled = false;
     if (error) {
       console.error(error);
       showMsg(step3Msg, t('avize_test_payment_error'));
       return;
     }
+    document.getElementById('paymentSuccessMessage').textContent = t('avize_test_payment_success', { number: registrationNumber });
     document.getElementById('paymentPendingPanel').hidden = true;
     document.getElementById('paymentSuccessPanel').hidden = false;
     testCompletePaymentBtn.hidden = true;
