@@ -12,7 +12,7 @@
 //   - "error"          -> vlasbogdan@insta-grup.ro
 //   - "backup"         -> vlasbogdan@insta-grup.ro
 //   - "avize_paid"     -> the submitter's own email (confirmation) AND
-//                         office@insta-grup.ro (internal, with the two
+//                         avize@insta-grup.ro (internal, with the two
 //                         uploaded documents as signed download links)
 //
 // WHO CAN CALL THIS (security fix — see supabase/sql/README.md):
@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
       `;
 
       await client.send({ from: smtpUser, to: p.pf_email, subject: `Solicitare aviz de amplasament înregistrată — ${p.registration_number}`, html: customerHtml });
-      await client.send({ from: smtpUser, to: "office@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
+      await client.send({ from: smtpUser, to: "avize@insta-grup.ro", subject: `Aviz de amplasament plătit — ${p.registration_number}`, html: internalHtml });
       await client.close();
 
       return new Response(
