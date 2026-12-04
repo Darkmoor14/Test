@@ -8,7 +8,7 @@
 // this one actually authenticates as the real mailbox it sends from
 // and receives its internal copy on.
 //
-// Two notification types, both triggered the same way -- the database,
+// Three notification types, all triggered the same way -- the database,
 // via net.http_post with the shared secret bright-processor's own DB
 // triggers use (`x-notify-secret`, vault's notify_shared_secret):
 //  - avize_paid: mark_avize_request_paid() / test_complete_avize_payment()
@@ -16,6 +16,8 @@
 //  - avize_docs_uploaded: notify_avize_docs_uploaded() (20261204110000)
 //    once a customer uploads documents through the "Solicită documente"
 //    link (documente-suplimentare.html).
+//  - avize_decision: set_avize_review_decision() (20261204120000) once
+//    staff pick "Răspuns afirmativ"/"Răspuns negativ" in admin-3.
 // There's no staff-authenticated browser path here, unlike
 // bright-processor's "report_needed" case -- nothing calls this
 // directly from the browser, so that whole auth branch doesn't apply.
@@ -175,7 +177,8 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    if ((body.type !== "avize_paid" && body.type !== "avize_docs_uploaded") || !body.avize_request_id) {
+    const NOTIFY_TYPES = new Set(["avize_paid", "avize_docs_uploaded", "avize_decision"]);
+    if (!NOTIFY_TYPES.has(body.type) || !body.avize_request_id) {
       return json({ error: "Invalid request" }, 400);
     }
 
@@ -188,7 +191,7 @@ Deno.serve(async (req) => {
       .from("avize_requests")
       .select(
         "registration_number, pf_name, pf_cui, pf_street, pf_zip, pf_city, pf_county, pf_email, pf_phone, " +
-        "wk_user, wk_type, wk_street, wk_zip, wk_city, wk_county, paid_at",
+        "wk_user, wk_type, wk_street, wk_zip, wk_city, wk_county, paid_at, review_status, review_note",
       )
       .eq("id", body.avize_request_id)
       .single();
@@ -242,8 +245,7 @@ Deno.serve(async (req) => {
         <h3>Plată</h3>
         <p>Plată confirmată la ${data.paid_at}.</p>
       `;
-    } else {
-      // avize_docs_uploaded
+    } else if (body.type === "avize_docs_uploaded") {
       customerSubject = `Documente primite — Aviz de amplasament Nr: ${data.registration_number || "-"}`;
       customerHtml = `
         <p>Bună ziua,</p>
@@ -261,6 +263,25 @@ Deno.serve(async (req) => {
         ${docsListHtml(writtenDocs, useAttachments)}
         <p><strong>Parte desenată:</strong></p>
         ${docsListHtml(drawnDocs, useAttachments)}
+      `;
+    } else {
+      // avize_decision
+      const approved = data.review_status === "approved";
+      const decisionLabel = approved ? "aprobată" : "respinsă";
+      const noteHtml = data.review_note ? `<p><strong>${approved ? "Observații" : "Motiv"}:</strong> ${escapeHtml(data.review_note)}</p>` : "";
+      customerSubject = `Aviz de amplasament ${approved ? "aprobat" : "respins"} — Nr: ${data.registration_number || "-"}`;
+      customerHtml = `
+        <p>Bună ziua,</p>
+        <p>Vă informăm că solicitarea dvs. de aviz de amplasament cu nr: <strong>${data.registration_number || "-"}</strong> a fost <strong>${decisionLabel}</strong>.</p>
+        ${noteHtml}
+      `;
+      internalSubject = `Decizie ${approved ? "Aprobat" : "Respins"} — ${data.registration_number || "-"}`;
+      internalHtml = `
+        <h2>Decizie ${approved ? "Aprobat" : "Respins"} — ${data.registration_number || "-"}</h2>
+        <p><strong>Nume / Firmă:</strong> ${data.pf_name}</p>
+        <p><strong>Email:</strong> ${data.pf_email}</p>
+        <p><strong>Telefon:</strong> ${data.pf_phone}</p>
+        ${noteHtml}
       `;
     }
 

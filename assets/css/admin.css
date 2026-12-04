@@ -8,6 +8,7 @@
     --signal-green-bright:#1E9E5A; --signal-green-bright-bg:#E4F7EC;
     --signal-red:#B5502F; --signal-red-bg:#FBEDE7;
     --signal-orange:#B5792F; --signal-orange-bg:#FBF2E7;
+    --signal-yellow:#9A8419; --signal-yellow-bg:#FBF6E3;
     --signal-purple:#7C5CBF; --signal-purple-bg:#F1EDFB;
     --signal-blue:#2F6FB5; --signal-blue-hover:#255A93;
     --display:'Space Grotesk',sans-serif; --body:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
@@ -1587,11 +1588,40 @@
   }
   .status-pill-active{background:var(--copper-050);color:var(--copper-500);}
   .status-pill-done{background:var(--signal-green-bright-bg);color:var(--signal-green-bright);}
+  /* Avize de amplasament's own review-stage pill (panel-avize's Status
+     column) -- reuses .status-pill's shape, just its own four colors. */
+  .status-pill-orange{background:var(--signal-orange-bg);color:var(--signal-orange);}
+  .status-pill-yellow{background:var(--signal-yellow-bg);color:var(--signal-yellow);}
+  .status-pill-green{background:var(--signal-green-bg);color:var(--signal-green);}
+  .status-pill-red{background:var(--signal-red-bg);color:var(--signal-red);}
   /* Avize de amplasament's Documente cell -- one row per doc_type (Parte
-     scrisă / Parte desenată), each possibly holding several files. */
-  .avize-doc-group{margin-bottom:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+     scrisă / Parte desenată), each possibly holding several files. A
+     doc_type's own files split into "Inițial" (uploaded with the
+     original request) and "Suplimentar" (added later via a "Solicită
+     documente" link) -- .avize-doc-files is the actual button row,
+     .avize-doc-group now just the outer per-doc_type wrapper so the two
+     sub-rows can each wrap independently instead of all buttons
+     flowing together indistinguishably. */
+  .avize-doc-group{margin-bottom:8px;}
   .avize-doc-group:last-child{margin-bottom:0;}
+  .avize-doc-files{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
   .avize-doc-missing{color:var(--ink-400);font-size:12.5px;}
+  .avize-doc-supp-label{
+    display:block;font-family:var(--mono);font-size:9.5px;text-transform:uppercase;
+    letter-spacing:.05em;color:var(--copper-600);margin:6px 0 4px;
+  }
+  /* avizeActionsSheet -- "Cere documente" / "Răspuns afirmativ" /
+     "Răspuns negativ", plus the optional note shared by the latter two. */
+  .avize-decision-note{
+    width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;
+    font-family:var(--body);font-size:13.5px;background:var(--paper-050);color:var(--ink-900);
+    resize:vertical;box-sizing:border-box;
+  }
+  .avize-decision-note:focus{border-color:var(--copper-500);background:var(--paper-000);}
+  .btn-approve{border-color:var(--signal-green);color:var(--signal-green);}
+  .btn-approve:hover{background:var(--signal-green-bg);}
+  .btn-reject{border-color:var(--signal-red);color:var(--signal-red);}
+  .btn-reject:hover{background:var(--signal-red-bg);}
   .overview-empty{padding:24px;text-align:center;color:var(--ink-400);font-size:13px;}
   .ticket-link{color:var(--signal-blue);text-decoration:underline;text-underline-offset:2px;font-weight:500;}
   .ticket-link:hover{color:var(--signal-blue-hover);}

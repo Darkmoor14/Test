@@ -7,25 +7,47 @@
 
      Shows only 'paid' requests, per explicit request -- staff only
      care about completed submissions here, not ones still sitting at
-     'pending_documents' or 'pending_payment'. That also means every
-     row here is always 'paid', so there's no Status column and no
-     "Marchează ca plătit" action -- mark_avize_request_paid() still
-     exists (the public test-payment button calls it indirectly via
-     test_complete_avize_payment during this testing phase), it's just
-     not driven from this table.
+     'pending_documents' or 'pending_payment'. mark_avize_request_paid()
+     still exists (the public test-payment button calls it indirectly
+     via test_complete_avize_payment during this testing phase), it's
+     just not driven from this table.
 
-     "Solicită documente" generates (or re-reveals, if one already
-     exists) a per-request upload link via
-     request_additional_avize_documents() (20261204100000) and shows
-     it in avizeDocsLinkSheet for staff to copy and send however they
-     like -- no automated email. The link itself
-     (avize-de-amplasament/documente-suplimentare.html?token=...) is
-     gated purely by its own unguessable token, separate from the
-     request's own id, and works even though the request is already
-     'paid' (avize-upload's token path exists specifically for this).
+     Status column shows review_status (20261204120000) -- a SEPARATE
+     stage from the payment status above, tracking staff's own review
+     of an already-paid request: in_progress (orange, "In curs") is the
+     default for every paid row; docs_missing (yellow, "Documente
+     lipsă") is set automatically by "Cere documente"; approved/rejected
+     (green "Aprobat" / red "Respins") are set by "Răspuns
+     afirmativ"/"Răspuns negativ", both in avizeActionsSheet below.
+
+     Documente column splits each doc_type's files into "Inițial"
+     (uploaded_via = 'initial', with the original request) and
+     "Suplimentar" (uploaded_via = 'supplementary', added later through
+     a "Cere documente" link) -- see avize_request_documents'
+     uploaded_via column and avize-upload's two paths. Each file's
+     button is labeled with its own file_name now, not a generic
+     "Scris N"/"Desenat N" -- there's no reason to hide the real name
+     when it's already stored.
+
+     Termen (due_date) is a placeholder column -- the column exists
+     (20261204120000) but nothing sets a value yet.
+
+     avizeActionsSheet is the single entry point for all three actions
+     on a row ("Cere documente" / "Răspuns afirmativ" / "Răspuns
+     negativ"), opened via the table's one "Acțiuni" button per row.
+     "Cere documente" re-uses request_additional_avize_documents()
+     (20261204100000) exactly as before, just moved into this sheet
+     instead of being its own standalone button, then hands off to
+     avizeDocsLinkSheet to show/copy the resulting link. The two
+     response buttons share the sheet's own note textarea and call
+     set_avize_review_decision() (20261204120000), which also triggers
+     a confirmation email to the customer (avize-notify's
+     "avize_decision" type) -- same pattern as "Cere documente"'s own
+     email-on-upload, per explicit request.
      ============================================================ */
   let allAvizeRequests = [];
   let allAvizeDocuments = []; // each doc_type can hold any number of files -- see avize_request_documents
+  let currentAvizeActionRequestId = null;
 
   async function loadAvizeRequests(){
     const [reqRes, docsRes] = await Promise.all([
@@ -49,15 +71,53 @@
     return d.toLocaleDateString('ro-RO');
   }
 
-  // One button per uploaded file, labeled with its slot name plus an
-  // index only when there's more than one (so a single, common-case
-  // file still just reads "Parte scrisă" rather than "Parte scrisă 1").
-  function avizeDocButtonsHtml(docs, singleLabel, shortLabel){
-    if (!docs.length) return `<span class="avize-doc-missing">${escapeHtml(singleLabel)}: —</span>`;
-    return docs.map((doc, i) => {
-      const label = docs.length > 1 ? `${shortLabel} ${i + 1}` : singleLabel;
-      return `<button type="button" class="btn avize-view-doc-btn" data-doc-id="${escapeHtml(doc.id)}" title="${escapeHtml(doc.file_name || '')}">${escapeHtml(label)}</button>`;
-    }).join(' ');
+  // due_date is a plain date (no time component) -- kept as its own
+  // formatter rather than reusing formatAvizeTimestampRO so a future
+  // "overdue" style (comparing against today) has a single obvious
+  // place to go, once due_date actually gets set somewhere.
+  function formatAvizeDueDate(d){
+    if (!d) return '—';
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return '—';
+    return dt.toLocaleDateString('ro-RO');
+  }
+
+  const AVIZE_STATUS_META = {
+    in_progress: { label: 'In curs', cls: 'status-pill-orange' },
+    docs_missing: { label: 'Documente lipsă', cls: 'status-pill-yellow' },
+    approved: { label: 'Aprobat', cls: 'status-pill-green' },
+    rejected: { label: 'Respins', cls: 'status-pill-red' },
+  };
+  function avizeStatusBadgeHtml(reviewStatus){
+    const meta = AVIZE_STATUS_META[reviewStatus] || AVIZE_STATUS_META.in_progress;
+    return `<span class="status-pill ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+  }
+
+  // Labeled with the file's own name (truncated in the middle of the
+  // table cell so a long name can't blow out the row; the full name is
+  // still in the title tooltip) rather than a generic "Scris N" --
+  // staff asked to be able to tell files apart at a glance.
+  function avizeDocFileButtonHtml(doc){
+    const name = doc.file_name || 'document.pdf';
+    const label = name.length > 24 ? name.slice(0, 21) + '…' : name;
+    return `<button type="button" class="btn avize-view-doc-btn" data-doc-id="${escapeHtml(doc.id)}" title="${escapeHtml(name)}">${escapeHtml(label)}</button>`;
+  }
+
+  // Splits one doc_type's files into "Inițial" (the original
+  // submission) and "Suplimentar" (anything added later via a "Cere
+  // documente" link) so staff can tell at a glance whether what they're
+  // looking at is the first batch or a later top-up.
+  function avizeDocGroupHtml(docs, missingLabel){
+    if (!docs.length) return `<div class="avize-doc-group"><span class="avize-doc-missing">${escapeHtml(missingLabel)}: —</span></div>`;
+    const initial = docs.filter(d => d.uploaded_via !== 'supplementary');
+    const supplementary = docs.filter(d => d.uploaded_via === 'supplementary');
+    let html = '<div class="avize-doc-group">';
+    if (initial.length) html += `<div class="avize-doc-files">${initial.map(avizeDocFileButtonHtml).join(' ')}</div>`;
+    if (supplementary.length) {
+      html += `<span class="avize-doc-supp-label">Suplimentar</span><div class="avize-doc-files">${supplementary.map(avizeDocFileButtonHtml).join(' ')}</div>`;
+    }
+    html += '</div>';
+    return html;
   }
 
   function renderAvizeRequestsTable(){
@@ -65,21 +125,23 @@
     if (!tbody) return;
     const countEl = document.getElementById('avizeRequestsCount');
     if (countEl) countEl.textContent = allAvizeRequests.length + (allAvizeRequests.length === 1 ? ' solicitare plătită' : ' solicitări plătite');
-    if (!allAvizeRequests.length) { tbody.innerHTML = '<tr><td colspan="6" class="no-results">Nicio solicitare plătită încă.</td></tr>'; return; }
+    if (!allAvizeRequests.length) { tbody.innerHTML = '<tr><td colspan="8" class="no-results">Nicio solicitare plătită încă.</td></tr>'; return; }
     tbody.innerHTML = allAvizeRequests.map(req => {
-      const writtenBtns = avizeDocButtonsHtml(avizeDocsFor(req.id, 'written'), 'Parte scrisă', 'Scris');
-      const drawnBtns = avizeDocButtonsHtml(avizeDocsFor(req.id, 'drawn'), 'Parte desenată', 'Desenat');
+      const writtenGroup = avizeDocGroupHtml(avizeDocsFor(req.id, 'written'), 'Parte scrisă');
+      const drawnGroup = avizeDocGroupHtml(avizeDocsFor(req.id, 'drawn'), 'Parte desenată');
       return `
         <tr>
+          <td>${avizeStatusBadgeHtml(req.review_status)}</td>
           <td>${escapeHtml(req.registration_number || '—')}</td>
           <td>${formatAvizeTimestampRO(req.created_at)}</td>
           <td>${escapeHtml(req.pf_name)}</td>
           <td>${escapeHtml(req.wk_type)}</td>
+          <td>${formatAvizeDueDate(req.due_date)}</td>
           <td>
-            <div class="avize-doc-group">${writtenBtns}</div>
-            <div class="avize-doc-group">${drawnBtns}</div>
+            ${writtenGroup}
+            ${drawnGroup}
           </td>
-          <td><button type="button" class="btn avize-request-docs-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${escapeHtml(req.registration_number || '—')}">Solicită documente</button></td>
+          <td><button type="button" class="btn avize-actions-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${escapeHtml(req.registration_number || '—')}">Acțiuni</button></td>
         </tr>
       `;
     }).join('');
@@ -99,24 +161,36 @@
       return;
     }
 
-    const requestDocsBtn = e.target.closest('.avize-request-docs-btn');
-    if (requestDocsBtn) {
-      requestDocsBtn.disabled = true;
-      const { data: token, error } = await supabaseClient.rpc('request_additional_avize_documents', { p_id: requestDocsBtn.dataset.requestId });
-      requestDocsBtn.disabled = false;
-      if (error || !token) { console.error(error); showToast('Nu s-a putut genera linkul.'); return; }
-      // Resolved against admin-3.html's own URL (not location.origin
-      // alone) -- a GitHub Pages project site like
-      // darkmoor14.github.io/Test/ serves everything under a /Test/
-      // prefix that location.origin doesn't include, so building the
-      // link from origin alone silently dropped it and 404'd.
-      const link = new URL(`avize-de-amplasament/documente-suplimentare.html?token=${token}`, location.href).href;
-      document.getElementById('avizeDocsLinkRegNum').textContent = requestDocsBtn.dataset.regNum || '';
-      const linkInput = document.getElementById('avizeDocsLinkInput');
-      linkInput.value = link;
-      setSheetOpen('avizeDocsLinkSheet', true);
-      linkInput.select();
+    const actionsBtn = e.target.closest('.avize-actions-btn');
+    if (actionsBtn) {
+      currentAvizeActionRequestId = actionsBtn.dataset.requestId;
+      document.getElementById('avizeActionsRegNum').textContent = actionsBtn.dataset.regNum || '';
+      document.getElementById('avizeDecisionNote').value = '';
+      setSheetOpen('avizeActionsSheet', true);
     }
+  });
+
+  const avizeActionRequestDocsBtn = document.getElementById('avizeActionRequestDocsBtn');
+  if (avizeActionRequestDocsBtn) avizeActionRequestDocsBtn.addEventListener('click', async () => {
+    if (!currentAvizeActionRequestId) return;
+    avizeActionRequestDocsBtn.disabled = true;
+    const { data: token, error } = await supabaseClient.rpc('request_additional_avize_documents', { p_id: currentAvizeActionRequestId });
+    avizeActionRequestDocsBtn.disabled = false;
+    if (error || !token) { console.error(error); showToast('Nu s-a putut genera linkul.'); return; }
+    const regNum = document.getElementById('avizeActionsRegNum').textContent;
+    // Resolved against admin-3.html's own URL (not location.origin
+    // alone) -- a GitHub Pages project site like darkmoor14.github.io/Test/
+    // serves everything under a /Test/ prefix that location.origin
+    // doesn't include, so building the link from origin alone silently
+    // dropped it and 404'd.
+    const link = new URL(`avize-de-amplasament/documente-suplimentare.html?token=${token}`, location.href).href;
+    setSheetOpen('avizeActionsSheet', false);
+    document.getElementById('avizeDocsLinkRegNum').textContent = regNum;
+    const linkInput = document.getElementById('avizeDocsLinkInput');
+    linkInput.value = link;
+    setSheetOpen('avizeDocsLinkSheet', true);
+    linkInput.select();
+    loadAvizeRequests();
   });
 
   const avizeDocsLinkCopyBtn = document.getElementById('avizeDocsLinkCopyBtn');
@@ -131,3 +205,24 @@
       showToast('Nu s-a putut copia automat. Linkul este selectat, copiați-l manual.');
     }
   });
+
+  async function submitAvizeDecision(decision, btn){
+    if (!currentAvizeActionRequestId) return;
+    const note = document.getElementById('avizeDecisionNote').value.trim();
+    btn.disabled = true;
+    const { error } = await supabaseClient.rpc('set_avize_review_decision', {
+      p_id: currentAvizeActionRequestId,
+      p_decision: decision,
+      p_note: note || null,
+    });
+    btn.disabled = false;
+    if (error) { console.error(error); showToast('Acțiunea a eșuat.'); return; }
+    setSheetOpen('avizeActionsSheet', false);
+    showToast(decision === 'approved' ? 'Răspuns afirmativ trimis.' : 'Răspuns negativ trimis.');
+    loadAvizeRequests();
+  }
+
+  const avizeActionApproveBtn = document.getElementById('avizeActionApproveBtn');
+  if (avizeActionApproveBtn) avizeActionApproveBtn.addEventListener('click', () => submitAvizeDecision('approved', avizeActionApproveBtn));
+  const avizeActionRejectBtn = document.getElementById('avizeActionRejectBtn');
+  if (avizeActionRejectBtn) avizeActionRejectBtn.addEventListener('click', () => submitAvizeDecision('rejected', avizeActionRejectBtn));

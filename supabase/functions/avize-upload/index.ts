@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
     let reqRow: { id: string; status: string } | null = null;
+    let uploadedVia: "initial" | "supplementary" = "initial";
     if (typeof token === "string" && token) {
       const { data, error } = await admin
         .from("avize_requests")
@@ -86,6 +87,7 @@ Deno.serve(async (req) => {
         .single();
       if (error || !data) return json({ error: "Link invalid sau expirat." }, 404);
       reqRow = data;
+      uploadedVia = "supplementary";
       // Token path exists specifically for already-'paid' requests --
       // no status check here, unlike the request_id path below.
     } else if (typeof requestId === "string" && requestId) {
@@ -124,6 +126,7 @@ Deno.serve(async (req) => {
       doc_type: docType,
       storage_path: path,
       file_name: file.name,
+      uploaded_via: uploadedVia,
     });
     if (insertError) {
       console.error(insertError);
