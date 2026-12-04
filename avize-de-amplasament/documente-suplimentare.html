@@ -303,6 +303,13 @@
       drawnFiles = [];
       refreshDocStatus();
       showMsg(uploadSuccessMsg, 'Documentele au fost trimise. Vă mulțumim!');
+      // Confirmation emails (customer + staff) -- best-effort: the
+      // files themselves are already safely uploaded regardless of
+      // whether this succeeds, so a failure here only logs, it doesn't
+      // change what the customer sees.
+      supabaseClient.rpc('notify_avize_docs_uploaded', { p_token: token }).then(({ error: notifyError }) => {
+        if (notifyError) console.error(notifyError);
+      });
     } catch (err) {
       console.error(err);
       showMsg(uploadErrorMsg, 'Trimiterea documentelor a eșuat. Încercați din nou.');
