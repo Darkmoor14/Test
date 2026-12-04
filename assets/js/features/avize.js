@@ -141,7 +141,9 @@
             ${writtenGroup}
             ${drawnGroup}
           </td>
-          <td><button type="button" class="btn avize-actions-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${escapeHtml(req.registration_number || '—')}">Acțiuni</button></td>
+          <td><button type="button" class="mt-row-icon-btn avize-actions-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${escapeHtml(req.registration_number || '—')}" title="Acțiuni" aria-label="Acțiuni pentru cererea ${escapeHtml(req.registration_number || '—')}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+          </button></td>
         </tr>
       `;
     }).join('');
