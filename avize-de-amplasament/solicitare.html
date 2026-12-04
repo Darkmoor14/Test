@@ -247,6 +247,8 @@
   .form-msg{padding:16px 18px;border-radius:3px;font-size:14px;margin-top:20px;display:none;}
   .form-msg.show{display:block;}
   .form-msg.error{background:var(--signal-red-bg);border:1px solid rgba(181,80,47,0.35);color:var(--signal-red);}
+  .form-msg.success{background:var(--signal-green-bg);border:1px solid rgba(62,122,87,0.35);color:var(--signal-green);}
+  .form-msg .reg-num{font-family:var(--mono);font-weight:600;color:var(--copper-600);}
 
   .request-step{display:none;}
   .request-step.active{display:block;}
@@ -258,7 +260,6 @@
   .payment-pending svg{width:30px;height:30px;color:var(--copper-600);margin:0 auto 14px;}
   .payment-pending h3{font-size:17px;color:var(--ink-900);margin-bottom:10px;}
   .payment-pending p{font-size:14.5px;color:var(--ink-600);line-height:1.6;}
-  .payment-pending.success svg{color:var(--signal-green);}
 
   footer{background:var(--paper-050);color:var(--ink-900);padding:32px 0;font-size:12.5px;border-top:1px solid var(--line);margin-top:auto;}
   .footer-inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;}
@@ -585,24 +586,22 @@
           <p data-i18n="avize_payment_pending">Plata online pentru avizul de amplasament va fi disponibilă în curs. Vă vom contacta pentru finalizarea solicitării.</p>
         </div>
 
-        <!-- TESTING: temporary button + success panel so the workflow
-             can be clicked through end-to-end before real payment is
-             wired up. Calls test_complete_avize_payment() (anon-callable,
-             simulates a successful payment exactly like staff clicking
-             "Marchează ca plătit" in admin-3 would, including the real
-             confirmation emails). Remove this button, the panel below,
-             and drop the SQL function before going live -- see its
-             migration (avize_test_complete_payment). -->
-        <div class="payment-pending success" id="paymentSuccessPanel" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6 9 17l-5-5"/></svg>
-          <h3 data-i18n="avize_test_payment_success_title">Plată confirmată (mod testare)</h3>
-          <p id="paymentSuccessMessage"></p>
-        </div>
-
+        <!-- TESTING: temporary button so the workflow can be clicked
+             through end-to-end before real payment is wired up. Calls
+             test_complete_avize_payment() (anon-callable, simulates a
+             successful payment exactly like staff clicking "Marchează
+             ca plătit" in admin-3 would, including the real
+             confirmation emails). Remove this button and drop the SQL
+             function before going live -- see its migration
+             (avize_test_complete_payment). The confirmation itself
+             (step3SuccessMsg, below) is NOT testing-only -- same green
+             .form-msg.success box raportare.html shows after
+             submitting a ticket, reused here for consistency. -->
         <div class="request-actions">
           <span class="back-link" id="backBtn3" data-i18n="back_link">← Înapoi</span>
           <button type="button" class="btn btn-primary" id="testCompletePaymentBtn" data-i18n="avize_test_continue_btn">Continuă (testare) →</button>
         </div>
+        <div class="form-msg success" id="step3SuccessMsg"></div>
         <div class="form-msg error" id="step3Msg"></div>
       </div>
     </div>
@@ -675,23 +674,6 @@
       <p>Pentru textul complet al Politicii de cookie-uri, vă rugăm consultați pagina principală a site-ului.</p>
       <h4>Suport</h4>
       <p>Pentru orice întrebări, vă rugăm să ne contactați la <a href="mailto:office@insta-grup.ro">office@insta-grup.ro</a> sau la 0265 253997.</p>
-    </div>
-  </div>
-</div>
-
-<!-- Pops up right after payment completes (today: the testing-only
-     "Continuă (testare)" button; later, the same spot a real payment
-     confirmation would trigger it from) -- same modal pattern as the
-     legal ones above. Message/number are set in JS before opening it,
-     since they carry the real registration number. -->
-<div class="modal-overlay" id="avizeConfirmModal" onclick="if(event.target===this) closeModal('avizeConfirmModal')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 data-i18n="avize_confirm_modal_title">Cererea a fost trimisă</h3>
-      <button class="modal-close" onclick="closeModal('avizeConfirmModal')" aria-label="Închide">✕</button>
-    </div>
-    <div class="modal-body">
-      <p id="avizeConfirmModalMessage"></p>
     </div>
   </div>
 </div>
@@ -918,6 +900,7 @@
   // TESTING ONLY -- see the matching comment on step 3's markup above.
   const testCompletePaymentBtn = document.getElementById('testCompletePaymentBtn');
   const step3Msg = document.getElementById('step3Msg');
+  const step3SuccessMsg = document.getElementById('step3SuccessMsg');
   testCompletePaymentBtn.addEventListener('click', async () => {
     hideMsg(step3Msg);
     if (!avizeRequestId) { showMsg(step3Msg, t('avize_test_payment_error')); return; }
@@ -929,12 +912,13 @@
       showMsg(step3Msg, t('avize_test_payment_error'));
       return;
     }
-    document.getElementById('paymentSuccessMessage').textContent = t('avize_test_payment_success', { number: registrationNumber });
     document.getElementById('paymentPendingPanel').hidden = true;
-    document.getElementById('paymentSuccessPanel').hidden = false;
-    testCompletePaymentBtn.hidden = true;
-    document.getElementById('avizeConfirmModalMessage').textContent = t('avize_confirm_modal_message', { number: registrationNumber });
-    openModal('avizeConfirmModal');
+    // .btn sets its own display:inline-flex, which the [hidden]
+    // attribute's default display:none can't out-specificity --
+    // an inline style always wins instead.
+    testCompletePaymentBtn.style.display = 'none';
+    step3SuccessMsg.innerHTML = t('avize_test_payment_success', { number: `<span class="reg-num">${registrationNumber}</span>` });
+    step3SuccessMsg.classList.add('show');
   });
 
   // Re-render the dynamically-set (non data-i18n) doc status text on a
