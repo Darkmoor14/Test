@@ -372,8 +372,8 @@
       <div class="overview-table-wrap">
         <table class="overview-table" id="avizeRequestsTable">
           <colgroup>
-            <col style="width:16%"><col style="width:12%"><col style="width:20%">
-            <col style="width:18%"><col style="width:34%">
+            <col style="width:14%"><col style="width:10%"><col style="width:18%">
+            <col style="width:16%"><col style="width:26%"><col style="width:16%">
           </colgroup>
           <thead>
             <tr>
@@ -382,6 +382,7 @@
               <th>Nume/Firmă</th>
               <th>Tip lucrări</th>
               <th>Documente</th>
+              <th>Acțiuni</th>
             </tr>
           </thead>
           <tbody id="avizeRequestsTableBody"></tbody>
@@ -1150,6 +1151,28 @@
   </div>
 </div>
 
+<div class="mobile-sheet" id="avizeDocsLinkSheet" aria-hidden="true">
+  <div class="mobile-sheet-backdrop" data-close-sheet="avizeDocsLinkSheet"></div>
+  <div class="mobile-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="avizeDocsLinkSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div><h3 id="avizeDocsLinkSheetTitle">Link încărcare documente</h3></div>
+      <button type="button" class="sheet-close" data-close-sheet="avizeDocsLinkSheet" aria-label="Închide">×</button>
+    </div>
+    <p style="font-size:13.5px;color:var(--ink-700);margin-bottom:16px;">Trimiteți acest link clientului (email, telefon etc.) pentru a încărca documentele necesare pentru solicitarea <strong id="avizeDocsLinkRegNum"></strong>. Doar cine deține acest link poate încărca documente pentru această solicitare.</p>
+    <div class="ctrl-field">
+      <label for="avizeDocsLinkInput">Link</label>
+      <div class="cal-sync-link-row">
+        <input type="text" id="avizeDocsLinkInput" readonly onfocus="this.select()">
+        <button type="button" class="btn" id="avizeDocsLinkCopyBtn">Copiază</button>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" type="button" data-close-sheet="avizeDocsLinkSheet">Gata</button>
+    </div>
+  </div>
+</div>
+
 <div class="mobile-sheet" id="serviceDueSheet" aria-hidden="true">
   <div class="mobile-sheet-backdrop" data-close-sheet="serviceDueSheet"></div>
   <div class="mobile-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="serviceDueSheetTitle">
@@ -1532,7 +1555,7 @@
      than trimmed. -->
 <script src="assets/js/features/erp.js?v=20261127a"></script>
 <script src="assets/js/features/hr.js?v=20261127b"></script>
-<script src="assets/js/features/avize.js?v=20261203b"></script>
+<script src="assets/js/features/avize.js?v=20261204a"></script>
 <script src="assets/js/features/excel.js?v=20261127a"></script>
 <script src="assets/js/features/search.js?v=20261127a"></script>
 

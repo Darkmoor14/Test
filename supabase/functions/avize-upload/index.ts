@@ -20,6 +20,18 @@
 // captcha+rate-limit, bright-processor's trigger-path re-fetching
 // trusted rows instead of trusting the caller's payload).
 //
+// Two ways in, mutually exclusive:
+//  - request_id: the original submission flow (solicitare.html) --
+//    the id is only ever known by the person who just submitted it,
+//    but it's still the row's own primary key, so uploads are blocked
+//    once the request reaches 'paid' (see below).
+//  - token: staff asking an already-paid customer for better/more
+//    documents (admin-3's "Solicită documente" button ->
+//    request_additional_avize_documents(), 20261204100000) -- a
+//    separate, unguessable secret from the request's own id, resolved
+//    here via docs_request_token. This path is explicitly allowed
+//    for 'paid' requests, since that's the only time it's ever used.
+//
 // DEPLOY:
 //   supabase functions deploy avize-upload
 // ---------------------------------------------------------------
@@ -51,10 +63,10 @@ Deno.serve(async (req) => {
   try {
     const form = await req.formData();
     const requestId = form.get("request_id");
+    const token = form.get("token");
     const docType = form.get("doc_type");
     const file = form.get("file");
 
-    if (typeof requestId !== "string" || !requestId) return json({ error: "Lipsește request_id." }, 400);
     if (typeof docType !== "string" || !DOC_TYPES.has(docType)) return json({ error: "doc_type invalid." }, 400);
     if (!(file instanceof File)) return json({ error: "Lipsește fișierul." }, 400);
     if (file.size === 0) return json({ error: "Fișierul este gol." }, 400);
@@ -65,22 +77,39 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
-    const { data: reqRow, error: fetchError } = await admin
-      .from("avize_requests")
-      .select("id, status")
-      .eq("id", requestId)
-      .single();
-    if (fetchError || !reqRow) return json({ error: "Solicitarea nu a fost găsită." }, 404);
-    // Documents are only ever accepted before payment is confirmed --
-    // once 'paid', the submission (and whatever it was evaluated on) is
-    // final.
-    if (reqRow.status === "paid") return json({ error: "Această solicitare a fost deja plătită; documentele nu mai pot fi modificate." }, 409);
+    let reqRow: { id: string; status: string } | null = null;
+    if (typeof token === "string" && token) {
+      const { data, error } = await admin
+        .from("avize_requests")
+        .select("id, status")
+        .eq("docs_request_token", token)
+        .single();
+      if (error || !data) return json({ error: "Link invalid sau expirat." }, 404);
+      reqRow = data;
+      // Token path exists specifically for already-'paid' requests --
+      // no status check here, unlike the request_id path below.
+    } else if (typeof requestId === "string" && requestId) {
+      const { data, error } = await admin
+        .from("avize_requests")
+        .select("id, status")
+        .eq("id", requestId)
+        .single();
+      if (error || !data) return json({ error: "Solicitarea nu a fost găsită." }, 404);
+      // Documents are only ever accepted before payment is confirmed on
+      // this path -- once 'paid', the original submission (and whatever
+      // it was evaluated on) is final. The token path above is the only
+      // way to add documents after that point.
+      if (data.status === "paid") return json({ error: "Această solicitare a fost deja plătită; documentele nu mai pot fi modificate." }, 409);
+      reqRow = data;
+    } else {
+      return json({ error: "Lipsește request_id sau token." }, 400);
+    }
 
     // Unique path per file (not just per doc_type) -- several files can
     // now share the same doc_type, and original filenames aren't
     // guaranteed unique or storage-safe on their own.
     const safeFileName = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-120) || "document.pdf";
-    const path = `${requestId}/${docType}/${crypto.randomUUID()}-${safeFileName}`;
+    const path = `${reqRow.id}/${docType}/${crypto.randomUUID()}-${safeFileName}`;
     const bytes = new Uint8Array(await file.arrayBuffer());
     const { error: uploadError } = await admin.storage
       .from("avize-documents")
@@ -91,7 +120,7 @@ Deno.serve(async (req) => {
     }
 
     const { error: insertError } = await admin.from("avize_request_documents").insert({
-      request_id: requestId,
+      request_id: reqRow.id,
       doc_type: docType,
       storage_path: path,
       file_name: file.name,
@@ -110,7 +139,7 @@ Deno.serve(async (req) => {
       const { data: docRows, error: docsError } = await admin
         .from("avize_request_documents")
         .select("doc_type")
-        .eq("request_id", requestId);
+        .eq("request_id", reqRow.id);
       if (docsError) {
         console.error(docsError);
         return json({ error: "Fișierul a fost încărcat, dar verificarea stării solicitării a eșuat. Contactați-ne." }, 500);
@@ -119,7 +148,7 @@ Deno.serve(async (req) => {
       if (docTypesPresent.has("written") && docTypesPresent.has("drawn")) update.status = "pending_payment";
     }
 
-    const { error: updateError } = await admin.from("avize_requests").update(update).eq("id", requestId);
+    const { error: updateError } = await admin.from("avize_requests").update(update).eq("id", reqRow.id);
     if (updateError) {
       console.error(updateError);
       return json({ error: "Fișierul a fost încărcat, dar salvarea stării solicitării a eșuat. Contactați-ne." }, 500);

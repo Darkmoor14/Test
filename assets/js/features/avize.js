@@ -13,6 +13,16 @@
      exists (the public test-payment button calls it indirectly via
      test_complete_avize_payment during this testing phase), it's just
      not driven from this table.
+
+     "Solicită documente" generates (or re-reveals, if one already
+     exists) a per-request upload link via
+     request_additional_avize_documents() (20261204100000) and shows
+     it in avizeDocsLinkSheet for staff to copy and send however they
+     like -- no automated email. The link itself
+     (avize-de-amplasament/documente-suplimentare.html?token=...) is
+     gated purely by its own unguessable token, separate from the
+     request's own id, and works even though the request is already
+     'paid' (avize-upload's token path exists specifically for this).
      ============================================================ */
   let allAvizeRequests = [];
   let allAvizeDocuments = []; // each doc_type can hold any number of files -- see avize_request_documents
@@ -55,7 +65,7 @@
     if (!tbody) return;
     const countEl = document.getElementById('avizeRequestsCount');
     if (countEl) countEl.textContent = allAvizeRequests.length + (allAvizeRequests.length === 1 ? ' solicitare plătită' : ' solicitări plătite');
-    if (!allAvizeRequests.length) { tbody.innerHTML = '<tr><td colspan="5" class="no-results">Nicio solicitare plătită încă.</td></tr>'; return; }
+    if (!allAvizeRequests.length) { tbody.innerHTML = '<tr><td colspan="6" class="no-results">Nicio solicitare plătită încă.</td></tr>'; return; }
     tbody.innerHTML = allAvizeRequests.map(req => {
       const writtenBtns = avizeDocButtonsHtml(avizeDocsFor(req.id, 'written'), 'Parte scrisă', 'Scris');
       const drawnBtns = avizeDocButtonsHtml(avizeDocsFor(req.id, 'drawn'), 'Parte desenată', 'Desenat');
@@ -69,6 +79,7 @@
             <div class="avize-doc-group">${writtenBtns}</div>
             <div class="avize-doc-group">${drawnBtns}</div>
           </td>
+          <td><button type="button" class="btn avize-request-docs-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${escapeHtml(req.registration_number || '—')}">Solicită documente</button></td>
         </tr>
       `;
     }).join('');
@@ -77,12 +88,41 @@
   const avizeRequestsTableBody = document.getElementById('avizeRequestsTableBody');
   if (avizeRequestsTableBody) avizeRequestsTableBody.addEventListener('click', async (e) => {
     const viewBtn = e.target.closest('.avize-view-doc-btn');
-    if (!viewBtn) return;
-    const doc = allAvizeDocuments.find(d => d.id === viewBtn.dataset.docId);
-    if (!doc) return;
-    viewBtn.disabled = true;
-    const { data, error } = await supabaseClient.storage.from('avize-documents').createSignedUrl(doc.storage_path, 3600);
-    viewBtn.disabled = false;
-    if (error || !data) { console.error(error); showToast('Nu s-a putut genera linkul documentului.'); return; }
-    window.open(data.signedUrl, '_blank');
+    if (viewBtn) {
+      const doc = allAvizeDocuments.find(d => d.id === viewBtn.dataset.docId);
+      if (!doc) return;
+      viewBtn.disabled = true;
+      const { data, error } = await supabaseClient.storage.from('avize-documents').createSignedUrl(doc.storage_path, 3600);
+      viewBtn.disabled = false;
+      if (error || !data) { console.error(error); showToast('Nu s-a putut genera linkul documentului.'); return; }
+      window.open(data.signedUrl, '_blank');
+      return;
+    }
+
+    const requestDocsBtn = e.target.closest('.avize-request-docs-btn');
+    if (requestDocsBtn) {
+      requestDocsBtn.disabled = true;
+      const { data: token, error } = await supabaseClient.rpc('request_additional_avize_documents', { p_id: requestDocsBtn.dataset.requestId });
+      requestDocsBtn.disabled = false;
+      if (error || !token) { console.error(error); showToast('Nu s-a putut genera linkul.'); return; }
+      const link = `${location.origin}/avize-de-amplasament/documente-suplimentare.html?token=${token}`;
+      document.getElementById('avizeDocsLinkRegNum').textContent = requestDocsBtn.dataset.regNum || '';
+      const linkInput = document.getElementById('avizeDocsLinkInput');
+      linkInput.value = link;
+      setSheetOpen('avizeDocsLinkSheet', true);
+      linkInput.select();
+    }
+  });
+
+  const avizeDocsLinkCopyBtn = document.getElementById('avizeDocsLinkCopyBtn');
+  if (avizeDocsLinkCopyBtn) avizeDocsLinkCopyBtn.addEventListener('click', async () => {
+    const linkInput = document.getElementById('avizeDocsLinkInput');
+    try {
+      await navigator.clipboard.writeText(linkInput.value);
+      showToast('Link copiat în clipboard.');
+    } catch (err) {
+      console.error(err);
+      linkInput.select();
+      showToast('Nu s-a putut copia automat. Linkul este selectat, copiați-l manual.');
+    }
   });

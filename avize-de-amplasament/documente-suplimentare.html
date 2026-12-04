@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Încărcare documente suplimentare — Insta Grup Târgu-Mureș</title>
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="../icons/icon-512.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<!-- Reachable only via a unique, per-request link sent by staff --
+     never meant to be found through search or browsing, so it stays
+     out of both the sitemap and search engines. -->
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{
+    --ink-900:#14181D; --ink-700:#2B333B; --ink-600:#525C66; --ink-400:#8A939C;
+    --paper-000:#FFFFFF; --paper-050:#F7F7F5; --paper-100:#EFEFEB;
+    --line:#E2E3DE; --line-strong:#D3D4CE;
+    --copper-600:#A81419; --copper-500:#D11F24; --copper-300:#E2686C; --copper-050:#FBEAEA;
+    --signal-green:#3E7A57; --signal-green-bg:#E9F3EC;
+    --signal-red:#B5502F; --signal-red-bg:#FBEDE7;
+    --display:'Space Grotesk',sans-serif; --body:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{font-family:var(--body);color:var(--ink-900);background:var(--paper-000);line-height:1.5;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh;}
+  body > *{flex-shrink:0;}
+  a{color:inherit;text-decoration:none;}
+  img{display:block;max-width:100%;}
+  :focus-visible{outline:2px solid var(--copper-500);outline-offset:3px;}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 40px;width:100%;}
+  h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-0.01em;}
+  h2{font-size:clamp(28px,3.4vw,42px);color:var(--ink-900);}
+
+  header{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  nav{max-width:1180px;margin:0 auto;padding:0 32px;display:flex;align-items:center;justify-content:center;height:76px;}
+  .logo-img{height:60px;width:auto;display:block;}
+
+  .eyebrow{
+    font-family:var(--mono);font-size:13.5px;letter-spacing:0.14em;
+    text-transform:uppercase;color:var(--copper-600);
+    display:flex;align-items:center;gap:10px;margin-bottom:18px;
+  }
+  .eyebrow::before{content:"";width:20px;height:1px;background:var(--copper-600);display:inline-block;}
+  .section-head{max-width:640px;margin-bottom:40px;}
+  .section-head p{color:var(--ink-900);font-size:17.5px;margin-top:14px;}
+  .reg-num{font-family:var(--mono);font-weight:600;color:var(--copper-600);}
+
+  .btn{
+    font-family:var(--mono);font-size:13.5px;font-weight:500;
+    padding:14px 26px;border-radius:2px;
+    display:inline-flex;align-items:center;gap:10px;
+    transition:all .2s;
+    border:1px solid transparent;
+    cursor:pointer;
+    background:none;
+  }
+  .btn-primary{background:var(--copper-500);color:var(--paper-000);}
+  .btn-primary:hover{background:var(--copper-600);}
+  .btn-ghost{border-color:var(--line-strong);color:var(--ink-900);}
+  .btn-ghost:hover{border-color:var(--copper-500);color:var(--copper-600);}
+  .btn:disabled{opacity:0.55;cursor:not-allowed;}
+
+  .request{background:var(--paper-000);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-top:140px;padding-bottom:72px;}
+  .request-shell{
+    background:var(--paper-000);
+    border:1px solid var(--line-strong);
+    border-radius:4px;
+    padding:44px;
+    max-width:720px;
+    box-shadow:0 2px 10px rgba(20,24,29,0.04);
+  }
+
+  .doc-field{border:1px solid var(--line-strong);border-radius:3px;padding:20px;background:var(--paper-050);margin-bottom:20px;}
+  .doc-field label{
+    font-family:var(--mono);font-size:11.5px;text-transform:uppercase;
+    letter-spacing:0.05em;color:var(--ink-900);
+    display:block;margin-bottom:12px;
+  }
+  .doc-upload{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .doc-upload-btn{padding:10px 18px;font-size:12.5px;}
+  .doc-file-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;}
+  .doc-file-list:empty{display:none;}
+  .doc-file-item{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--ink-700);background:var(--paper-000);border:1px solid var(--line);border-radius:3px;padding:8px 10px;}
+  .doc-file-item .doc-file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .doc-file-remove{flex-shrink:0;background:none;border:none;color:var(--ink-400);cursor:pointer;font-size:18px;line-height:1;padding:0 2px;}
+  .doc-file-remove:hover{color:var(--copper-500);}
+  .doc-file-empty{font-size:13.5px;color:var(--ink-600);}
+  .doc-upload-hint{font-size:12px;color:var(--ink-400);margin-top:10px;}
+
+  .request-actions{display:flex;gap:14px;margin-top:8px;justify-content:flex-end;align-items:center;}
+
+  .form-msg{padding:16px 18px;border-radius:3px;font-size:14px;margin-top:20px;display:none;}
+  .form-msg.show{display:block;}
+  .form-msg.error{background:var(--signal-red-bg);border:1px solid rgba(181,80,47,0.35);color:var(--signal-red);}
+  .form-msg.success{background:var(--signal-green-bg);border:1px solid rgba(62,122,87,0.35);color:var(--signal-green);}
+
+  .invalid-link-panel{
+    border:1px solid var(--line-strong);border-radius:3px;background:var(--paper-050);
+    padding:28px 24px;text-align:center;
+  }
+  .invalid-link-panel svg{width:30px;height:30px;color:var(--signal-red);margin:0 auto 14px;}
+  .invalid-link-panel h3{font-size:17px;color:var(--ink-900);margin-bottom:10px;}
+  .invalid-link-panel p{font-size:14.5px;color:var(--ink-600);line-height:1.6;}
+
+  footer{background:var(--paper-050);color:var(--ink-900);padding:32px 0;font-size:12.5px;border-top:1px solid var(--line);margin-top:auto;}
+  .footer-inner{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;align-items:center;text-align:center;}
+
+  @media(max-width:640px){
+    .logo-img{height:44px;}
+    .request-shell{padding:28px 22px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <a href="../index.html" class="logo"><img src="../assets/img/logo.png" alt="Insta Grup" class="logo-img"></a>
+  </nav>
+</header>
+
+<section class="request" id="upload-section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Avize de amplasament</div>
+      <h2 id="pageTitle">Documente suplimentare</h2>
+      <p id="pageLede">Se verifică linkul…</p>
+    </div>
+
+    <!-- Shown once the token is confirmed valid. -->
+    <div class="request-shell" id="uploadShell" hidden>
+      <div class="field doc-field">
+        <label>Parte scrisă</label>
+        <div class="doc-upload">
+          <label class="btn btn-ghost doc-upload-btn" for="doc1-input">Alege fișiere</label>
+          <input type="file" id="doc1-input" accept=".pdf" multiple hidden>
+        </div>
+        <ul class="doc-file-list" id="doc1-list"></ul>
+        <div class="doc-upload-hint">Format acceptat: PDF. Puteți selecta mai multe fișiere.</div>
+      </div>
+      <div class="field doc-field">
+        <label>Parte desenată</label>
+        <div class="doc-upload">
+          <label class="btn btn-ghost doc-upload-btn" for="doc2-input">Alege fișiere</label>
+          <input type="file" id="doc2-input" accept=".pdf" multiple hidden>
+        </div>
+        <ul class="doc-file-list" id="doc2-list"></ul>
+        <div class="doc-upload-hint">Format acceptat: PDF. Puteți selecta mai multe fișiere.</div>
+      </div>
+
+      <div class="request-actions">
+        <button type="button" class="btn btn-primary" id="uploadBtn" disabled>Trimite documentele →</button>
+      </div>
+      <div class="form-msg success" id="uploadSuccessMsg">Documentele au fost trimise. Vă mulțumim!</div>
+      <div class="form-msg error" id="uploadErrorMsg"></div>
+    </div>
+
+    <!-- Shown when the token is missing/invalid. -->
+    <div class="request-shell" id="invalidShell" hidden>
+      <div class="invalid-link-panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+        <h3>Link invalid</h3>
+        <p>Acest link nu este valid sau a expirat. Contactați-ne pentru un link nou.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>© 2026 Insta Grup S.A.</span>
+    <span>Târgu-Mureș, România</span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  const SUPABASE_URL = "https://ebuigyyjifnjiuzsgpih.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_aXC8Q_v2faRB0uEAlZYFog_JreYGXvq";
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+
+  const token = new URLSearchParams(location.search).get('token');
+
+  const pageLede = document.getElementById('pageLede');
+  const uploadShell = document.getElementById('uploadShell');
+  const invalidShell = document.getElementById('invalidShell');
+
+  function showMsg(el, text){ el.textContent = text; el.classList.add('show'); }
+  function hideMsg(el){ el.classList.remove('show'); el.textContent = ''; }
+
+  /* ============================================================
+     File pickers -- same accumulate-then-upload pattern as
+     solicitare.html's step 2 (a native <input multiple> replaces its
+     whole FileList on every pick, so files are kept in JS arrays
+     instead). Unlike the original submission, either slot can be
+     empty here -- staff may only want one of the two re-done.
+     ============================================================ */
+  const doc1Input = document.getElementById('doc1-input');
+  const doc2Input = document.getElementById('doc2-input');
+  const doc1List = document.getElementById('doc1-list');
+  const doc2List = document.getElementById('doc2-list');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const uploadSuccessMsg = document.getElementById('uploadSuccessMsg');
+  const uploadErrorMsg = document.getElementById('uploadErrorMsg');
+
+  let writtenFiles = [];
+  let drawnFiles = [];
+
+  function fileKey(f){ return f.name + '::' + f.size + '::' + f.lastModified; }
+
+  function addFiles(targetArr, newFiles){
+    const existingKeys = new Set(targetArr.map(fileKey));
+    newFiles.forEach(f => {
+      const k = fileKey(f);
+      if (!existingKeys.has(k)) { targetArr.push(f); existingKeys.add(k); }
+    });
+  }
+
+  function renderDocList(files, listEl){
+    listEl.innerHTML = '';
+    if (!files.length) {
+      const li = document.createElement('li');
+      li.className = 'doc-file-empty';
+      li.textContent = 'Niciun fișier ales.';
+      listEl.appendChild(li);
+      return;
+    }
+    files.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.className = 'doc-file-item';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'doc-file-name';
+      nameSpan.textContent = f.name;
+      nameSpan.title = f.name;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'doc-file-remove';
+      removeBtn.dataset.index = String(i);
+      removeBtn.setAttribute('aria-label', 'Elimină fișierul');
+      removeBtn.textContent = '×';
+      li.append(nameSpan, removeBtn);
+      listEl.appendChild(li);
+    });
+  }
+
+  function refreshDocStatus(){
+    renderDocList(writtenFiles, doc1List);
+    renderDocList(drawnFiles, doc2List);
+    uploadBtn.disabled = !(writtenFiles.length || drawnFiles.length);
+  }
+
+  doc1Input.addEventListener('change', () => {
+    addFiles(writtenFiles, Array.from(doc1Input.files));
+    doc1Input.value = '';
+    refreshDocStatus();
+  });
+  doc2Input.addEventListener('change', () => {
+    addFiles(drawnFiles, Array.from(doc2Input.files));
+    doc2Input.value = '';
+    refreshDocStatus();
+  });
+  doc1List.addEventListener('click', (e) => {
+    const btn = e.target.closest('.doc-file-remove');
+    if (!btn) return;
+    writtenFiles.splice(Number(btn.dataset.index), 1);
+    refreshDocStatus();
+  });
+  doc2List.addEventListener('click', (e) => {
+    const btn = e.target.closest('.doc-file-remove');
+    if (!btn) return;
+    drawnFiles.splice(Number(btn.dataset.index), 1);
+    refreshDocStatus();
+  });
+
+  async function uploadAvizeDoc(docType, file){
+    const form = new FormData();
+    form.append('token', token);
+    form.append('doc_type', docType);
+    form.append('file', file);
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/avize-upload`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY },
+      body: form,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    return body;
+  }
+
+  uploadBtn.addEventListener('click', async () => {
+    hideMsg(uploadErrorMsg);
+    hideMsg(uploadSuccessMsg);
+    if (!writtenFiles.length && !drawnFiles.length) return;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = 'Se trimite...';
+    try {
+      await Promise.all([
+        ...writtenFiles.map(file => uploadAvizeDoc('written', file)),
+        ...drawnFiles.map(file => uploadAvizeDoc('drawn', file)),
+      ]);
+      writtenFiles = [];
+      drawnFiles = [];
+      refreshDocStatus();
+      showMsg(uploadSuccessMsg, 'Documentele au fost trimise. Vă mulțumim!');
+    } catch (err) {
+      console.error(err);
+      showMsg(uploadErrorMsg, 'Trimiterea documentelor a eșuat. Încercați din nou.');
+    } finally {
+      uploadBtn.textContent = 'Trimite documentele →';
+      refreshDocStatus();
+    }
+  });
+
+  /* ============================================================
+     Validate the token on load. get_avize_request_by_docs_token()
+     (20261204100000) is the only way in from here -- it returns a
+     row only when the token matches a real request's
+     docs_request_token, nothing else about the request is exposed.
+     ============================================================ */
+  (async function init(){
+    if (!token) {
+      pageLede.textContent = '';
+      invalidShell.hidden = false;
+      return;
+    }
+    const { data, error } = await supabaseClient.rpc('get_avize_request_by_docs_token', { p_token: token });
+    const row = Array.isArray(data) ? data[0] : null;
+    if (error || !row) {
+      pageLede.textContent = '';
+      invalidShell.hidden = false;
+      return;
+    }
+    pageLede.innerHTML = `Solicitarea dvs. cu numărul <span class="reg-num">${row.registration_number || '—'}</span> necesită documente suplimentare sau o variantă mai bună a celor transmise inițial. Vă rugăm încărcați mai jos.`;
+    uploadShell.hidden = false;
+    refreshDocStatus();
+  })();
+</script>
+</body>
+</html>
