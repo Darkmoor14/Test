@@ -307,11 +307,12 @@
   const avizeActionRequestDocsBtn = document.getElementById('avizeActionRequestDocsBtn');
   if (avizeActionRequestDocsBtn) avizeActionRequestDocsBtn.addEventListener('click', async () => {
     if (!currentAvizeActionRequestId) return;
+    const regNum = document.getElementById('avizeActionsRegNum').textContent;
+    if (!confirm(`Solicitați documente suplimentare pentru ${regNum}? Statusul cererii trece pe „Documente lipsă” și se generează un link nou de încărcare.`)) return;
     avizeActionRequestDocsBtn.disabled = true;
     const { data: token, error } = await supabaseClient.rpc('request_additional_avize_documents', { p_id: currentAvizeActionRequestId });
     avizeActionRequestDocsBtn.disabled = false;
     if (error || !token) { console.error(error); showToast('Nu s-a putut genera linkul.'); return; }
-    const regNum = document.getElementById('avizeActionsRegNum').textContent;
     // Resolved against admin-3.html's own URL (not location.origin
     // alone) -- a GitHub Pages project site like darkmoor14.github.io/Test/
     // serves everything under a /Test/ prefix that location.origin
@@ -342,6 +343,11 @@
 
   async function submitAvizeDecision(decision, btn){
     if (!currentAvizeActionRequestId) return;
+    const regNum = document.getElementById('avizeActionsRegNum').textContent;
+    const confirmMsg = decision === 'approved'
+      ? `Confirmați răspunsul afirmativ pentru ${regNum}? Clientul va fi notificat prin email.`
+      : `Confirmați răspunsul negativ pentru ${regNum}? Clientul va fi notificat prin email. Această acțiune nu poate fi anulată.`;
+    if (!confirm(confirmMsg)) return;
     const note = document.getElementById('avizeDecisionNote').value.trim();
     btn.disabled = true;
     const { error } = await supabaseClient.rpc('set_avize_review_decision', {
