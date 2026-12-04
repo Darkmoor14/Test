@@ -95,23 +95,81 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: true });
     if (docsError) return json({ error: "avize documents lookup failed" }, 500);
 
-    // Signed links rather than raw attachments -- keeps the email small
-    // and avoids depending on the mailbox's own attachment size limit,
-    // at the cost of staff needing one click to open each document.
-    // 7 days is comfortably longer than this would normally sit unread.
-    const expiresInSeconds = 60 * 60 * 24 * 7;
-    const signedDocs = await Promise.all((docRows || []).map(async (doc) => {
+    const namedDocs = (docRows || []).map((doc) => ({
+      doc_type: doc.doc_type,
+      storage_path: doc.storage_path,
+      file_name: doc.file_name || doc.storage_path.split("/").pop() || "document.pdf",
+    }));
+
+    // Internal email gets the real files attached (staff process these
+    // directly) rather than links -- but only up to a size budget: past
+    // it, a mailbox is likely to reject the whole message, so fall back
+    // to signed links instead of risking the notification never arriving.
+    // Base64 inflates binary ~37%, so 15MB raw stays comfortably under
+    // the ~20-25MB limits common on mail servers.
+    const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+    const guessContentType = (fileName: string): string => {
+      const ext = fileName.toLowerCase().split(".").pop() || "";
+      const map: Record<string, string> = {
+        pdf: "application/pdf",
+        doc: "application/msword",
+        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        xls: "application/vnd.ms-excel",
+        xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        zip: "application/zip",
+        dwg: "application/acad",
+      };
+      return map[ext] || "application/octet-stream";
+    };
+
+    let downloadedBytes: (Uint8Array | null)[] = [];
+    let totalBytes = 0;
+    let downloadFailed = false;
+    for (const doc of namedDocs) {
+      const { data: blob, error: downloadError } = await admin.storage
+        .from("avize-documents")
+        .download(doc.storage_path);
+      if (downloadError || !blob) {
+        downloadFailed = true;
+        downloadedBytes.push(null);
+        continue;
+      }
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      totalBytes += bytes.byteLength;
+      downloadedBytes.push(bytes);
+    }
+
+    const useAttachments = namedDocs.length > 0 && !downloadFailed && totalBytes <= MAX_ATTACHMENT_BYTES;
+
+    // Per explicit request, no expiry on this fallback link (docs too
+    // large/failed to download to attach directly) -- 10 years is as
+    // close to "never" as a signed URL allows.
+    const expiresInSeconds = 60 * 60 * 24 * 365 * 10;
+    const linkedDocs = useAttachments ? [] : await Promise.all(namedDocs.map(async (doc) => {
       const { data: urlData } = await admin.storage
         .from("avize-documents")
         .createSignedUrl(doc.storage_path, expiresInSeconds);
-      return {
-        doc_type: doc.doc_type,
-        file_name: doc.file_name || doc.storage_path.split("/").pop() || "document.pdf",
-        url: urlData?.signedUrl || null,
-      };
+      return { doc_type: doc.doc_type, file_name: doc.file_name, url: urlData?.signedUrl || null };
     }));
-    const writtenDocs = signedDocs.filter((d) => d.doc_type === "written");
-    const drawnDocs = signedDocs.filter((d) => d.doc_type === "drawn");
+
+    const attachments = useAttachments
+      ? namedDocs.map((doc, i) => ({
+        filename: doc.file_name,
+        contentType: guessContentType(doc.file_name),
+        encoding: "binary" as const,
+        content: downloadedBytes[i]!,
+      }))
+      : [];
+
+    const writtenDocs = useAttachments
+      ? namedDocs.filter((d) => d.doc_type === "written")
+      : linkedDocs.filter((d) => d.doc_type === "written");
+    const drawnDocs = useAttachments
+      ? namedDocs.filter((d) => d.doc_type === "drawn")
+      : linkedDocs.filter((d) => d.doc_type === "drawn");
 
     const avizeSmtpPass = Deno.env.get("AVIZE_SMTP_PASS");
     if (!avizeSmtpPass) {
@@ -131,9 +189,12 @@ Deno.serve(async (req) => {
     // rendered as the literal string "null" in the email.
     const addressLine = (street: string, zip: string | null, city: string, county: string) =>
       `${street}, ${zip ? zip + " " : ""}${city}, jud. ${county}`;
-    const docsListHtml = (docs: { file_name: string; url: string | null }[]) =>
+    const docsListHtml = (docs: { file_name: string; url?: string | null }[]) =>
       docs.length
-        ? `<ul>${docs.map((d) => `<li>${d.url ? `<a href="${d.url}">${escapeHtml(d.file_name)}</a>` : escapeHtml(d.file_name)} (link valabil 7 zile)</li>`).join("")}</ul>`
+        ? `<ul>${docs.map((d) => {
+          if (useAttachments) return `<li>${escapeHtml(d.file_name)} (atașat)</li>`;
+          return `<li>${d.url ? `<a href="${d.url}">${escapeHtml(d.file_name)}</a>` : escapeHtml(d.file_name)}</li>`;
+        }).join("")}</ul>`
         : "<p>lipsă</p>";
 
     const customerHtml = `
@@ -172,6 +233,7 @@ Deno.serve(async (req) => {
       to: "avize@insta-grup.ro",
       subject: `Aviz de amplasament plătit — ${data.registration_number || "-"}`,
       html: internalHtml,
+      ...(attachments.length ? { attachments } : {}),
     });
     await client.close();
 
