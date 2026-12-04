@@ -20,24 +20,25 @@
      (green "Aprobat" / red "Respins") are set by "Răspuns
      afirmativ"/"Răspuns negativ", both in avizeActionsSheet below.
 
-     Documente column splits each doc_type's files into "Inițial"
-     (uploaded_via = 'initial', with the original request) and
-     "Suplimentar" (uploaded_via = 'supplementary', added later through
-     a "Cere documente" link) -- see avize_request_documents'
-     uploaded_via column and avize-upload's two paths. Each file's
-     button is labeled with its own file_name now, not a generic
-     "Scris N"/"Desenat N" -- there's no reason to hide the real name
-     when it's already stored.
+     Documente column used to be one bordered button per file inline in
+     the row, which got huge and wrapped onto several lines once a
+     request had more than 2-3 files. Now it's just a compact per-type
+     count (so "something's missing" is still visible at a glance)
+     plus one icon button opening avizeDocsViewSheet, which lists every
+     file by its real name, split into "Inițial" (uploaded_via =
+     'initial', with the original request) and "Suplimentar"
+     (uploaded_via = 'supplementary', added later via a "Cere
+     documente" link) -- see avize_request_documents' uploaded_via
+     column and avize-upload's two paths.
 
      Termen (due_date) is a placeholder column -- the column exists
      (20261204120000) but nothing sets a value yet.
 
      avizeActionsSheet is the single entry point for all three actions
      on a row ("Cere documente" / "Răspuns afirmativ" / "Răspuns
-     negativ"), opened via the table's one "Acțiuni" button per row.
-     "Cere documente" re-uses request_additional_avize_documents()
-     (20261204100000) exactly as before, just moved into this sheet
-     instead of being its own standalone button, then hands off to
+     negativ"), opened via the table's kebab-icon "Acțiuni" button per
+     row. "Cere documente" re-uses request_additional_avize_documents()
+     (20261204100000) exactly as before, then hands off to
      avizeDocsLinkSheet to show/copy the resulting link. The two
      response buttons share the sheet's own note textarea and call
      set_avize_review_decision() (20261204120000), which also triggers
@@ -93,28 +94,43 @@
     return `<span class="status-pill ${meta.cls}">${escapeHtml(meta.label)}</span>`;
   }
 
-  // Labeled with the file's own name (truncated in the middle of the
-  // table cell so a long name can't blow out the row; the full name is
-  // still in the title tooltip) rather than a generic "Scris N" --
-  // staff asked to be able to tell files apart at a glance.
-  function avizeDocFileButtonHtml(doc){
-    const name = doc.file_name || 'document.pdf';
-    const label = name.length > 24 ? name.slice(0, 21) + '…' : name;
-    return `<button type="button" class="btn avize-view-doc-btn" data-doc-id="${escapeHtml(doc.id)}" title="${escapeHtml(name)}">${escapeHtml(label)}</button>`;
+  // Compact per-type counts for the table cell itself -- "something's
+  // missing" (an empty type) and "there's a newer batch" (a
+  // supplementary count) both have to be visible without opening the
+  // popup, that's the whole point of keeping anything inline at all.
+  function avizeDocsSummaryHtml(writtenDocs, drawnDocs){
+    const item = (docs, label) => `<span class="avize-docs-summary-item${docs.length ? '' : ' empty'}">${escapeHtml(label)}: ${docs.length || '—'}</span>`;
+    const suppCount = [...writtenDocs, ...drawnDocs].filter(d => d.uploaded_via === 'supplementary').length;
+    return `
+      <div class="avize-docs-summary">
+        ${item(writtenDocs, 'Scris')}
+        ${item(drawnDocs, 'Desenat')}
+        ${suppCount ? `<span class="avize-docs-summary-supp">+${suppCount} suplimentar</span>` : ''}
+      </div>
+    `;
   }
 
-  // Splits one doc_type's files into "Inițial" (the original
-  // submission) and "Suplimentar" (anything added later via a "Cere
-  // documente" link) so staff can tell at a glance whether what they're
-  // looking at is the first batch or a later top-up.
-  function avizeDocGroupHtml(docs, missingLabel){
-    if (!docs.length) return `<div class="avize-doc-group"><span class="avize-doc-missing">${escapeHtml(missingLabel)}: —</span></div>`;
+  const AVIZE_FILE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+
+  // One row per file in avizeDocsViewSheet -- real file_name (CSS
+  // ellipsis instead of JS truncation now that it's a proper list, not
+  // squeezed into a table cell) rather than a generic "Scris N".
+  function avizeDocViewRowHtml(doc){
+    const name = doc.file_name || 'document.pdf';
+    return `<li><button type="button" class="avize-view-doc-row" data-doc-id="${escapeHtml(doc.id)}" title="${escapeHtml(name)}">${AVIZE_FILE_ICON}<span>${escapeHtml(name)}</span></button></li>`;
+  }
+
+  function avizeDocViewGroupHtml(docs, groupLabel){
     const initial = docs.filter(d => d.uploaded_via !== 'supplementary');
     const supplementary = docs.filter(d => d.uploaded_via === 'supplementary');
-    let html = '<div class="avize-doc-group">';
-    if (initial.length) html += `<div class="avize-doc-files">${initial.map(avizeDocFileButtonHtml).join(' ')}</div>`;
-    if (supplementary.length) {
-      html += `<span class="avize-doc-supp-label">Suplimentar</span><div class="avize-doc-files">${supplementary.map(avizeDocFileButtonHtml).join(' ')}</div>`;
+    let html = `<div class="avize-docs-view-group"><div class="avize-docs-view-group-label">${escapeHtml(groupLabel)}</div>`;
+    if (!docs.length) {
+      html += '<p class="avize-docs-view-empty">Niciun document.</p>';
+    } else {
+      if (initial.length) html += `<ul class="avize-docs-view-list">${initial.map(avizeDocViewRowHtml).join('')}</ul>`;
+      if (supplementary.length) {
+        html += `<div class="avize-docs-view-group-label supp">Suplimentar</div><ul class="avize-docs-view-list">${supplementary.map(avizeDocViewRowHtml).join('')}</ul>`;
+      }
     }
     html += '</div>';
     return html;
@@ -127,21 +143,26 @@
     if (countEl) countEl.textContent = allAvizeRequests.length + (allAvizeRequests.length === 1 ? ' solicitare plătită' : ' solicitări plătite');
     if (!allAvizeRequests.length) { tbody.innerHTML = '<tr><td colspan="8" class="no-results">Nicio solicitare plătită încă.</td></tr>'; return; }
     tbody.innerHTML = allAvizeRequests.map(req => {
-      const writtenGroup = avizeDocGroupHtml(avizeDocsFor(req.id, 'written'), 'Parte scrisă');
-      const drawnGroup = avizeDocGroupHtml(avizeDocsFor(req.id, 'drawn'), 'Parte desenată');
+      const writtenDocs = avizeDocsFor(req.id, 'written');
+      const drawnDocs = avizeDocsFor(req.id, 'drawn');
+      const regNum = escapeHtml(req.registration_number || '—');
       return `
         <tr>
           <td>${avizeStatusBadgeHtml(req.review_status)}</td>
-          <td>${escapeHtml(req.registration_number || '—')}</td>
+          <td>${regNum}</td>
           <td>${formatAvizeTimestampRO(req.created_at)}</td>
           <td>${escapeHtml(req.pf_name)}</td>
           <td>${escapeHtml(req.wk_type)}</td>
           <td>${formatAvizeDueDate(req.due_date)}</td>
           <td>
-            ${writtenGroup}
-            ${drawnGroup}
+            <div class="avize-docs-cell">
+              ${avizeDocsSummaryHtml(writtenDocs, drawnDocs)}
+              <button type="button" class="mt-row-icon-btn avize-docs-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${regNum}" title="Vezi documentele" aria-label="Vezi documentele pentru cererea ${regNum}">
+                ${AVIZE_FILE_ICON}
+              </button>
+            </div>
           </td>
-          <td><button type="button" class="mt-row-icon-btn avize-actions-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${escapeHtml(req.registration_number || '—')}" title="Acțiuni" aria-label="Acțiuni pentru cererea ${escapeHtml(req.registration_number || '—')}">
+          <td><button type="button" class="mt-row-icon-btn avize-actions-btn" data-request-id="${escapeHtml(req.id)}" data-reg-num="${regNum}" title="Acțiuni" aria-label="Acțiuni pentru cererea ${regNum}">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
           </button></td>
         </tr>
@@ -149,17 +170,24 @@
     }).join('');
   }
 
+  async function openAvizeViewDoc(doc, btn){
+    btn.disabled = true;
+    const { data, error } = await supabaseClient.storage.from('avize-documents').createSignedUrl(doc.storage_path, 3600);
+    btn.disabled = false;
+    if (error || !data) { console.error(error); showToast('Nu s-a putut genera linkul documentului.'); return; }
+    window.open(data.signedUrl, '_blank');
+  }
+
   const avizeRequestsTableBody = document.getElementById('avizeRequestsTableBody');
   if (avizeRequestsTableBody) avizeRequestsTableBody.addEventListener('click', async (e) => {
-    const viewBtn = e.target.closest('.avize-view-doc-btn');
-    if (viewBtn) {
-      const doc = allAvizeDocuments.find(d => d.id === viewBtn.dataset.docId);
-      if (!doc) return;
-      viewBtn.disabled = true;
-      const { data, error } = await supabaseClient.storage.from('avize-documents').createSignedUrl(doc.storage_path, 3600);
-      viewBtn.disabled = false;
-      if (error || !data) { console.error(error); showToast('Nu s-a putut genera linkul documentului.'); return; }
-      window.open(data.signedUrl, '_blank');
+    const docsBtn = e.target.closest('.avize-docs-btn');
+    if (docsBtn) {
+      const requestId = docsBtn.dataset.requestId;
+      document.getElementById('avizeDocsViewRegNum').textContent = docsBtn.dataset.regNum || '';
+      document.getElementById('avizeDocsViewBody').innerHTML =
+        avizeDocViewGroupHtml(avizeDocsFor(requestId, 'written'), 'Parte scrisă') +
+        avizeDocViewGroupHtml(avizeDocsFor(requestId, 'drawn'), 'Parte desenată');
+      setSheetOpen('avizeDocsViewSheet', true);
       return;
     }
 
@@ -170,6 +198,14 @@
       document.getElementById('avizeDecisionNote').value = '';
       setSheetOpen('avizeActionsSheet', true);
     }
+  });
+
+  const avizeDocsViewBody = document.getElementById('avizeDocsViewBody');
+  if (avizeDocsViewBody) avizeDocsViewBody.addEventListener('click', (e) => {
+    const row = e.target.closest('.avize-view-doc-row');
+    if (!row) return;
+    const doc = allAvizeDocuments.find(d => d.id === row.dataset.docId);
+    if (doc) openAvizeViewDoc(doc, row);
   });
 
   const avizeActionRequestDocsBtn = document.getElementById('avizeActionRequestDocsBtn');

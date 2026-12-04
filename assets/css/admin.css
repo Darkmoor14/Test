@@ -1085,7 +1085,8 @@
     #calendarEventFormSheet .mobile-sheet-panel,
     #erpItemFormSheet .mobile-sheet-panel,
     #avizeActionsSheet .mobile-sheet-panel,
-    #avizeDocsLinkSheet .mobile-sheet-panel{
+    #avizeDocsLinkSheet .mobile-sheet-panel,
+    #avizeDocsViewSheet .mobile-sheet-panel{
       position:fixed;top:50%;left:50%;right:auto;bottom:auto;
       transform:translate(-50%,-50%);
       width:460px;max-width:calc(100vw - 40px);
@@ -1098,14 +1099,16 @@
     #calendarEventFormSheet .mobile-sheet-panel-scroll,
     #erpItemFormSheet .mobile-sheet-panel-scroll,
     #avizeActionsSheet .mobile-sheet-panel-scroll,
-    #avizeDocsLinkSheet .mobile-sheet-panel-scroll{padding:18px 20px;}
+    #avizeDocsLinkSheet .mobile-sheet-panel-scroll,
+    #avizeDocsViewSheet .mobile-sheet-panel-scroll{padding:18px 20px;}
     #vehicleFormSheet .sheet-handle,
     #vehicleFuelLogFormSheet .sheet-handle,
     #serviceDueSheet .sheet-handle,
     #calendarEventFormSheet .sheet-handle,
     #erpItemFormSheet .sheet-handle,
     #avizeActionsSheet .sheet-handle,
-    #avizeDocsLinkSheet .sheet-handle{display:none;}
+    #avizeDocsLinkSheet .sheet-handle,
+    #avizeDocsViewSheet .sheet-handle{display:none;}
   }
   /* Same reasoning again, this time for every "Raport Excel" step
      sheet — Sesizări's own (report type / repair scope / year / month)
@@ -1600,22 +1603,39 @@
   .status-pill-yellow{background:var(--signal-yellow-bg);color:var(--signal-yellow);}
   .status-pill-green{background:var(--signal-green-bg);color:var(--signal-green);}
   .status-pill-red{background:var(--signal-red-bg);color:var(--signal-red);}
-  /* Avize de amplasament's Documente cell -- one row per doc_type (Parte
-     scrisă / Parte desenată), each possibly holding several files. A
-     doc_type's own files split into "Inițial" (uploaded with the
-     original request) and "Suplimentar" (added later via a "Solicită
-     documente" link) -- .avize-doc-files is the actual button row,
-     .avize-doc-group now just the outer per-doc_type wrapper so the two
-     sub-rows can each wrap independently instead of all buttons
-     flowing together indistinguishably. */
-  .avize-doc-group{margin-bottom:8px;}
-  .avize-doc-group:last-child{margin-bottom:0;}
-  .avize-doc-files{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
-  .avize-doc-missing{color:var(--ink-400);font-size:12.5px;}
-  .avize-doc-supp-label{
-    display:block;font-family:var(--mono);font-size:9.5px;text-transform:uppercase;
-    letter-spacing:.05em;color:var(--copper-600);margin:6px 0 4px;
+  /* Avize de amplasament's Documente cell -- was one bordered button per
+     file inline in the row, which got huge and wrapped onto several
+     lines once a request had more than 2-3 files. Now just a compact
+     per-type count (so "something's missing" is still visible without
+     opening anything) plus one icon button that opens avizeDocsViewSheet
+     for the real file list. */
+  .avize-docs-cell{display:flex;align-items:center;gap:8px;}
+  .avize-docs-summary{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--ink-700);}
+  .avize-docs-summary-item.empty{color:var(--ink-400);}
+  .avize-docs-summary-supp{font-size:11px;color:var(--copper-600);}
+  /* avizeDocsViewSheet's own body -- one group per doc_type, each split
+     into "Inițial"/"Suplimentar" sub-lists the same way the old inline
+     buttons were, just as a proper vertical list now that there's a
+     whole popup to use instead of one table cell. */
+  .avize-docs-view-group{margin-bottom:18px;}
+  .avize-docs-view-group:last-child{margin-bottom:0;}
+  .avize-docs-view-group-label{
+    font-family:var(--mono);font-size:11px;text-transform:uppercase;
+    letter-spacing:.04em;color:var(--ink-600);margin-bottom:8px;
   }
+  .avize-docs-view-group-label.supp{color:var(--copper-600);margin:12px 0 8px;}
+  .avize-docs-view-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+  .avize-view-doc-row{
+    display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+    padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;
+    background:var(--paper-050);color:var(--ink-900);font-size:13px;cursor:pointer;
+    overflow:hidden;
+  }
+  .avize-view-doc-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .avize-view-doc-row svg{flex-shrink:0;color:var(--ink-400);}
+  .avize-view-doc-row:hover{border-color:var(--copper-500);background:var(--paper-000);}
+  .avize-view-doc-row:hover svg{color:var(--copper-600);}
+  .avize-docs-view-empty{font-size:12.5px;color:var(--ink-400);}
   /* avizeActionsSheet -- "Cere documente" / "Răspuns afirmativ" /
      "Răspuns negativ", plus the optional note shared by the latter two. */
   .avize-decision-note{

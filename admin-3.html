@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261204b">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261204c">
 </head>
 <body>
 
@@ -372,9 +372,9 @@
       <div class="overview-table-wrap">
         <table class="overview-table" id="avizeRequestsTable">
           <colgroup>
-            <col style="width:10%"><col style="width:12%"><col style="width:8%">
-            <col style="width:15%"><col style="width:13%"><col style="width:8%">
-            <col style="width:28%"><col style="width:6%">
+            <col style="width:10%"><col style="width:12%"><col style="width:11%">
+            <col style="width:20%"><col style="width:17%"><col style="width:9%">
+            <col style="width:15%"><col style="width:6%">
           </colgroup>
           <thead>
             <tr>
@@ -1154,6 +1154,21 @@
   </div>
 </div>
 
+<div class="mobile-sheet" id="avizeDocsViewSheet" aria-hidden="true">
+  <div class="mobile-sheet-backdrop" data-close-sheet="avizeDocsViewSheet"></div>
+  <div class="mobile-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="avizeDocsViewSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div><h3 id="avizeDocsViewSheetTitle">Documente — <span id="avizeDocsViewRegNum"></span></h3></div>
+      <button type="button" class="sheet-close" data-close-sheet="avizeDocsViewSheet" aria-label="Închide">×</button>
+    </div>
+    <div id="avizeDocsViewBody"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" type="button" data-close-sheet="avizeDocsViewSheet">Gata</button>
+    </div>
+  </div>
+</div>
+
 <div class="mobile-sheet" id="avizeActionsSheet" aria-hidden="true">
   <div class="mobile-sheet-backdrop" data-close-sheet="avizeActionsSheet"></div>
   <div class="mobile-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="avizeActionsSheetTitle">
@@ -1580,7 +1595,7 @@
      than trimmed. -->
 <script src="assets/js/features/erp.js?v=20261127a"></script>
 <script src="assets/js/features/hr.js?v=20261127b"></script>
-<script src="assets/js/features/avize.js?v=20261204d"></script>
+<script src="assets/js/features/avize.js?v=20261204e"></script>
 <script src="assets/js/features/excel.js?v=20261127a"></script>
 <script src="assets/js/features/search.js?v=20261127a"></script>
 
