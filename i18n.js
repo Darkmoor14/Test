@@ -287,6 +287,8 @@ ro: {
   footer_tc: "Termeni și Condiții",
   footer_cookies: "Politica de cookie-uri",
   footer_location: "Târgu-Mureș, România",
+  footer_sitemap_title: "Harta site-ului",
+  footer_avize_solicitare: "Solicită un aviz de amplasament",
   legal_ro_only_note: "Acest document este disponibil oficial doar în limba română.",
 
   // Cookie consent banner
@@ -583,6 +585,8 @@ en: {
   footer_tc: "Terms & Conditions",
   footer_cookies: "Cookie Policy",
   footer_location: "Târgu-Mureș, Romania",
+  footer_sitemap_title: "Sitemap",
+  footer_avize_solicitare: "Submit a siting permit request",
   legal_ro_only_note: "This document is officially available in Romanian only.",
 
   // Cookie consent banner
@@ -875,6 +879,8 @@ hu: {
   footer_tc: "Általános Szerződési Feltételek",
   footer_cookies: "Cookie-szabályzat",
   footer_location: "Marosvásárhely, Románia",
+  footer_sitemap_title: "Oldaltérkép",
+  footer_avize_solicitare: "Telephely-engedély kérelem benyújtása",
   legal_ro_only_note: "Ez a dokumentum hivatalosan csak román nyelven érhető el.",
 
   // Cookie consent banner
