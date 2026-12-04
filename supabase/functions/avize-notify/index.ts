@@ -289,13 +289,18 @@ Deno.serve(async (req) => {
       from: AVIZE_SMTP_USER,
       to: data.pf_email,
       subject: customerSubject,
-      html: customerHtml,
+      // Trimmed: every template above ends its template literal with a
+      // blank/whitespace-only line before the closing backtick (and the
+      // decision branch adds another when noteHtml is empty). The SMTP
+      // client quoted-printable-encodes that trailing whitespace, which
+      // was showing up as a literal "=20" at the end of received emails.
+      html: customerHtml.trim(),
     });
     await client.send({
       from: AVIZE_SMTP_USER,
       to: "avize@insta-grup.ro",
       subject: internalSubject,
-      html: internalHtml,
+      html: internalHtml.trim(),
       ...(attachments.length ? { attachments } : {}),
     });
     await client.close();
