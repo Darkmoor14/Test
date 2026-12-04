@@ -127,8 +127,10 @@ Deno.serve(async (req) => {
       },
     });
 
-    const addressLine = (street: string, zip: string, city: string, county: string) =>
-      `${street}, ${zip} ${city}, jud. ${county}`;
+    // zip (Cod poștal) is optional -- without this, a missing one
+    // rendered as the literal string "null" in the email.
+    const addressLine = (street: string, zip: string | null, city: string, county: string) =>
+      `${street}, ${zip ? zip + " " : ""}${city}, jud. ${county}`;
     const docsListHtml = (docs: { file_name: string; url: string | null }[]) =>
       docs.length
         ? `<ul>${docs.map((d) => `<li>${d.url ? `<a href="${d.url}">${escapeHtml(d.file_name)}</a>` : escapeHtml(d.file_name)} (link valabil 7 zile)</li>`).join("")}</ul>`
