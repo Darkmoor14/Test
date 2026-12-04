@@ -1083,7 +1083,9 @@
     #vehicleFuelLogFormSheet .mobile-sheet-panel,
     #serviceDueSheet .mobile-sheet-panel,
     #calendarEventFormSheet .mobile-sheet-panel,
-    #erpItemFormSheet .mobile-sheet-panel{
+    #erpItemFormSheet .mobile-sheet-panel,
+    #avizeActionsSheet .mobile-sheet-panel,
+    #avizeDocsLinkSheet .mobile-sheet-panel{
       position:fixed;top:50%;left:50%;right:auto;bottom:auto;
       transform:translate(-50%,-50%);
       width:460px;max-width:calc(100vw - 40px);
@@ -1094,12 +1096,16 @@
     #vehicleFuelLogFormSheet .mobile-sheet-panel-scroll,
     #serviceDueSheet .mobile-sheet-panel-scroll,
     #calendarEventFormSheet .mobile-sheet-panel-scroll,
-    #erpItemFormSheet .mobile-sheet-panel-scroll{padding:18px 20px;}
+    #erpItemFormSheet .mobile-sheet-panel-scroll,
+    #avizeActionsSheet .mobile-sheet-panel-scroll,
+    #avizeDocsLinkSheet .mobile-sheet-panel-scroll{padding:18px 20px;}
     #vehicleFormSheet .sheet-handle,
     #vehicleFuelLogFormSheet .sheet-handle,
     #serviceDueSheet .sheet-handle,
     #calendarEventFormSheet .sheet-handle,
-    #erpItemFormSheet .sheet-handle{display:none;}
+    #erpItemFormSheet .sheet-handle,
+    #avizeActionsSheet .sheet-handle,
+    #avizeDocsLinkSheet .sheet-handle{display:none;}
   }
   /* Same reasoning again, this time for every "Raport Excel" step
      sheet — Sesizări's own (report type / repair scope / year / month)
