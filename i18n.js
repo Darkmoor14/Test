@@ -975,6 +975,7 @@ function applyTranslations(){
     b.classList.toggle('active', b.getAttribute('data-lang') === lang);
   });
 
+  fitHeaderNav();
   window.dispatchEvent(new CustomEvent('langchange'));
 }
 
@@ -982,5 +983,75 @@ function setLanguage(lang){
   localStorage.setItem('lang', lang);
   applyTranslations();
 }
+
+/* ================================================================
+   HEADER NAV AUTO-FIT
+   ----------------------------------------------------------------
+   The desktop header (logo + nav links + lang switch + CTA button,
+   all on one row) was sized with fixed gap/font-size values tuned to
+   fit Romanian's text lengths. EN and especially HU translations can
+   run long enough (e.g. "Telephely-engedélyek", "Közvilágítási
+   hibabejelentés") that the row no longer fits -- which, combined
+   with white-space:nowrap on the links/CTA (see each page's own
+   <style>, added so a long label breaks the row instead of itself),
+   would otherwise just overflow instead of wrapping mid-word.
+   Rather than another fixed value that only happens to work for
+   today's three languages, this measures the row's actual required
+   width after every translation apply/resize and shrinks font-size
+   and gap just enough to make it fit, down to a readable floor.
+   Below the mobile breakpoint .navlinks is display:none (hamburger
+   menu instead), so there's nothing to measure or fit there.
+   ================================================================ */
+const NAV_FIT_BASE_GAP = 30;        // px -- matches .navlinks{gap:...} in every page's own CSS
+const NAV_FIT_MIN_GAP = 14;
+const NAV_FIT_BASE_FONT = 15;       // px -- matches .navlinks{font-size:...}
+const NAV_FIT_MIN_FONT = 12;
+const NAV_FIT_BASE_CTA_FONT = 14;   // px -- matches .nav-cta{font-size:...}
+const NAV_FIT_MIN_CTA_FONT = 11.5;
+
+function fitHeaderNav(){
+  const nav = document.querySelector('header nav');
+  if (!nav) return;
+  const navlinks = nav.querySelector('.navlinks');
+  const navRight = nav.querySelector('.nav-right');
+  const logo = nav.querySelector('.logo');
+  const cta = nav.querySelector('.nav-cta');
+  if (!navlinks || !navRight || !logo) return;
+
+  navlinks.style.gap = '';
+  navlinks.style.fontSize = '';
+  if (cta) cta.style.fontSize = '';
+
+  // Mobile layout hides .navlinks entirely (hamburger menu instead) --
+  // nothing to fit, and measuring a hidden element would be meaningless.
+  if (getComputedStyle(navlinks).display === 'none') return;
+
+  const navStyle = getComputedStyle(nav);
+  const available = nav.clientWidth - parseFloat(navStyle.paddingLeft || 0) - parseFloat(navStyle.paddingRight || 0);
+
+  let gap = NAV_FIT_BASE_GAP;
+  let font = NAV_FIT_BASE_FONT;
+  let ctaFont = NAV_FIT_BASE_CTA_FONT;
+
+  for (let i = 0; i < 40; i++) {
+    navlinks.style.gap = gap + 'px';
+    navlinks.style.fontSize = font + 'px';
+    if (cta) cta.style.fontSize = ctaFont + 'px';
+
+    const required = logo.offsetWidth + navlinks.scrollWidth + navRight.scrollWidth;
+    const atFloor = gap <= NAV_FIT_MIN_GAP && font <= NAV_FIT_MIN_FONT && (!cta || ctaFont <= NAV_FIT_MIN_CTA_FONT);
+    if (required <= available || atFloor) break;
+
+    if (gap > NAV_FIT_MIN_GAP) gap -= 1;
+    if (font > NAV_FIT_MIN_FONT) font -= 0.5;
+    if (cta && ctaFont > NAV_FIT_MIN_CTA_FONT) ctaFont -= 0.5;
+  }
+}
+
+let navFitResizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(navFitResizeTimer);
+  navFitResizeTimer = setTimeout(fitHeaderNav, 120);
+});
 
 document.addEventListener('DOMContentLoaded', applyTranslations);
