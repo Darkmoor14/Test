@@ -45,10 +45,18 @@
      a confirmation email to the customer (avize-notify's
      "avize_decision" type) -- same pattern as "Cere documente"'s own
      email-on-upload, per explicit request.
+
+     "Descarcă toate (.zip)" in avizeDocsViewSheet downloads every
+     document for that request as one .zip (JSZip, loaded via CDN in
+     admin-3.html) instead of staff clicking each file one at a time --
+     named "{nr. înregistrare}_{nume/firmă}_{stradă}.zip", sanitized for
+     filesystem-unsafe characters since registration_number itself
+     contains a "/".
      ============================================================ */
   let allAvizeRequests = [];
   let allAvizeDocuments = []; // each doc_type can hold any number of files -- see avize_request_documents
   let currentAvizeActionRequestId = null;
+  let currentAvizeDocsRequestId = null;
 
   async function loadAvizeRequests(){
     const [reqRes, docsRes] = await Promise.all([
@@ -182,11 +190,11 @@
   if (avizeRequestsTableBody) avizeRequestsTableBody.addEventListener('click', async (e) => {
     const docsBtn = e.target.closest('.avize-docs-btn');
     if (docsBtn) {
-      const requestId = docsBtn.dataset.requestId;
+      currentAvizeDocsRequestId = docsBtn.dataset.requestId;
       document.getElementById('avizeDocsViewRegNum').textContent = docsBtn.dataset.regNum || '';
       document.getElementById('avizeDocsViewBody').innerHTML =
-        avizeDocViewGroupHtml(avizeDocsFor(requestId, 'written'), 'Parte scrisă') +
-        avizeDocViewGroupHtml(avizeDocsFor(requestId, 'drawn'), 'Parte desenată');
+        avizeDocViewGroupHtml(avizeDocsFor(currentAvizeDocsRequestId, 'written'), 'Parte scrisă') +
+        avizeDocViewGroupHtml(avizeDocsFor(currentAvizeDocsRequestId, 'drawn'), 'Parte desenată');
       setSheetOpen('avizeDocsViewSheet', true);
       return;
     }
@@ -206,6 +214,94 @@
     if (!row) return;
     const doc = allAvizeDocuments.find(d => d.id === row.dataset.docId);
     if (doc) openAvizeViewDoc(doc, row);
+  });
+
+  // Filesystem-unsafe characters out of a zip entry/file name --
+  // registration_number alone already contains a "/" (e.g.
+  // "0001-A/04.12.2026"), and pf_name/pf_street are free text. Also
+  // transliterates Romanian diacritics to plain ASCII: some Chromium
+  // builds silently ignore a non-ASCII <a download> attribute and fall
+  // back to a generic "download" filename, so ă/â/î/ș/ț must not survive
+  // into the final .zip name.
+  function sanitizeAvizeFilename(s){
+    const ascii = String(s || '')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[ȘșȚț]/g, c => ({ 'Ș': 'S', 'ș': 's', 'Ț': 'T', 'ț': 't' }[c]));
+    return ascii.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'fara-nume';
+  }
+
+  // Avoids silently overwriting one file with another of the same name
+  // inside the same zip folder (e.g. two submissions both named
+  // "scan.pdf") -- appends " (2)", " (3)"... only when actually needed.
+  function uniqueZipPath(usedNames, fileName){
+    let name = fileName;
+    let n = 2;
+    while (usedNames.has(name)) {
+      const dot = fileName.lastIndexOf('.');
+      name = dot > 0 ? `${fileName.slice(0, dot)} (${n})${fileName.slice(dot)}` : `${fileName} (${n})`;
+      n++;
+    }
+    usedNames.add(name);
+    return name;
+  }
+
+  const avizeDocsDownloadAllBtn = document.getElementById('avizeDocsDownloadAllBtn');
+  if (avizeDocsDownloadAllBtn) avizeDocsDownloadAllBtn.addEventListener('click', async () => {
+    const req = allAvizeRequests.find(r => r.id === currentAvizeDocsRequestId);
+    if (!req) return;
+    const writtenDocs = avizeDocsFor(req.id, 'written');
+    const drawnDocs = avizeDocsFor(req.id, 'drawn');
+    const allDocs = [...writtenDocs, ...drawnDocs];
+    if (!allDocs.length) { showToast('Nu există documente de descărcat.'); return; }
+
+    const originalLabel = avizeDocsDownloadAllBtn.innerHTML;
+    avizeDocsDownloadAllBtn.disabled = true;
+    avizeDocsDownloadAllBtn.textContent = 'Se pregătește arhiva...';
+    try {
+      const zip = new JSZip();
+      const groups = [
+        { docs: writtenDocs, folder: 'Parte scrisa' },
+        { docs: drawnDocs, folder: 'Parte desenata' },
+      ];
+      for (const group of groups) {
+        if (!group.docs.length) continue;
+        const folder = zip.folder(group.folder);
+        const suppFolder = group.docs.some(d => d.uploaded_via === 'supplementary') ? folder.folder('Suplimentar') : null;
+        const usedNames = new Set();
+        const usedSuppNames = new Set();
+        for (const doc of group.docs) {
+          const { data: blob, error } = await supabaseClient.storage.from('avize-documents').download(doc.storage_path);
+          if (error || !blob) throw error || new Error('download failed');
+          const fileName = doc.file_name || 'document.pdf';
+          if (doc.uploaded_via === 'supplementary' && suppFolder) {
+            suppFolder.file(uniqueZipPath(usedSuppNames, fileName), blob);
+          } else {
+            folder.file(uniqueZipPath(usedNames, fileName), blob);
+          }
+        }
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const zipName = `${sanitizeAvizeFilename(req.registration_number)}_${sanitizeAvizeFilename(req.pf_name)}_${sanitizeAvizeFilename(req.pf_street)}.zip`;
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = zipName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Revoking immediately races the browser's own download start for
+      // a blob: URL in some cases -- it can still pick a generic
+      // "download" name instead of the one just set. A short delay
+      // lets the download actually begin first.
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (err) {
+      console.error(err);
+      showToast('Descărcarea arhivei a eșuat. Încercați din nou.');
+    } finally {
+      avizeDocsDownloadAllBtn.disabled = false;
+      avizeDocsDownloadAllBtn.innerHTML = originalLabel;
+    }
   });
 
   const avizeActionRequestDocsBtn = document.getElementById('avizeActionRequestDocsBtn');
