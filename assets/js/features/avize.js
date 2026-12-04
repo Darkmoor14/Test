@@ -105,7 +105,12 @@
       const { data: token, error } = await supabaseClient.rpc('request_additional_avize_documents', { p_id: requestDocsBtn.dataset.requestId });
       requestDocsBtn.disabled = false;
       if (error || !token) { console.error(error); showToast('Nu s-a putut genera linkul.'); return; }
-      const link = `${location.origin}/avize-de-amplasament/documente-suplimentare.html?token=${token}`;
+      // Resolved against admin-3.html's own URL (not location.origin
+      // alone) -- a GitHub Pages project site like
+      // darkmoor14.github.io/Test/ serves everything under a /Test/
+      // prefix that location.origin doesn't include, so building the
+      // link from origin alone silently dropped it and 404'd.
+      const link = new URL(`avize-de-amplasament/documente-suplimentare.html?token=${token}`, location.href).href;
       document.getElementById('avizeDocsLinkRegNum').textContent = requestDocsBtn.dataset.regNum || '';
       const linkInput = document.getElementById('avizeDocsLinkInput');
       linkInput.value = link;
