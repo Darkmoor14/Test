@@ -993,12 +993,16 @@ function setLanguage(lang){
    Below the mobile breakpoint .navlinks is display:none (hamburger
    menu instead), so there's nothing to measure or fit there.
    ================================================================ */
-const NAV_FIT_BASE_GAP = 30;        // px -- matches .navlinks{gap:...} in every page's own CSS
-const NAV_FIT_MIN_GAP = 14;
-const NAV_FIT_BASE_FONT = 15;       // px -- matches .navlinks{font-size:...}
-const NAV_FIT_MIN_FONT = 12;
-const NAV_FIT_BASE_CTA_FONT = 14;   // px -- matches .nav-cta{font-size:...}
-const NAV_FIT_MIN_CTA_FONT = 11.5;
+const NAV_FIT_BASE_GAP = 30;         // px -- matches .navlinks{gap:...} in every page's own CSS
+const NAV_FIT_MIN_GAP = 12;
+const NAV_FIT_BASE_FONT = 15;        // px -- matches .navlinks{font-size:...}
+const NAV_FIT_MIN_FONT = 11.5;
+const NAV_FIT_BASE_CTA_FONT = 14;    // px -- matches .nav-cta{font-size:...}
+const NAV_FIT_MIN_CTA_FONT = 11;
+const NAV_FIT_BASE_CTA_PAD_X = 20;   // px -- matches .nav-cta{padding:10px 20px}
+const NAV_FIT_MIN_CTA_PAD_X = 10;
+const NAV_FIT_BASE_RIGHT_GAP = 14;   // px -- matches .nav-right{gap:...}
+const NAV_FIT_MIN_RIGHT_GAP = 8;
 
 function fitHeaderNav(){
   const nav = document.querySelector('header nav');
@@ -1007,11 +1011,14 @@ function fitHeaderNav(){
   const navRight = nav.querySelector('.nav-right');
   const logo = nav.querySelector('.logo');
   const cta = nav.querySelector('.nav-cta');
+  const langButtons = nav.querySelectorAll('.lang-switch button');
   if (!navlinks || !navRight || !logo) return;
 
   navlinks.style.gap = '';
   navlinks.style.fontSize = '';
-  if (cta) cta.style.fontSize = '';
+  navRight.style.gap = '';
+  if (cta) { cta.style.fontSize = ''; cta.style.paddingLeft = ''; cta.style.paddingRight = ''; }
+  langButtons.forEach(b => { b.style.paddingLeft = ''; b.style.paddingRight = ''; });
 
   // Mobile layout hides .navlinks entirely (hamburger menu instead) --
   // nothing to fit, and measuring a hidden element would be meaningless.
@@ -1019,23 +1026,38 @@ function fitHeaderNav(){
 
   const navStyle = getComputedStyle(nav);
   const available = nav.clientWidth - parseFloat(navStyle.paddingLeft || 0) - parseFloat(navStyle.paddingRight || 0);
+  // nav itself reserves a minimum gap between its 3 children (logo /
+  // navlinks / nav-right) -- without accounting for it here, the loop
+  // below could decide things already fit when they'd really end up
+  // touching edge-to-edge once that reserved gap claims its share too.
+  const navGap = parseFloat(navStyle.columnGap || navStyle.gap || 0) || 0;
 
   let gap = NAV_FIT_BASE_GAP;
   let font = NAV_FIT_BASE_FONT;
   let ctaFont = NAV_FIT_BASE_CTA_FONT;
+  let ctaPadX = NAV_FIT_BASE_CTA_PAD_X;
+  let rightGap = NAV_FIT_BASE_RIGHT_GAP;
+  let langPadX = 9; // px -- matches .lang-switch button{padding:5px 9px}
 
   for (let i = 0; i < 40; i++) {
     navlinks.style.gap = gap + 'px';
     navlinks.style.fontSize = font + 'px';
-    if (cta) cta.style.fontSize = ctaFont + 'px';
+    navRight.style.gap = rightGap + 'px';
+    if (cta) { cta.style.fontSize = ctaFont + 'px'; cta.style.paddingLeft = cta.style.paddingRight = ctaPadX + 'px'; }
+    langButtons.forEach(b => { b.style.paddingLeft = b.style.paddingRight = langPadX + 'px'; });
 
-    const required = logo.offsetWidth + navlinks.scrollWidth + navRight.scrollWidth;
-    const atFloor = gap <= NAV_FIT_MIN_GAP && font <= NAV_FIT_MIN_FONT && (!cta || ctaFont <= NAV_FIT_MIN_CTA_FONT);
+    const required = logo.offsetWidth + navlinks.scrollWidth + navRight.scrollWidth + navGap * 2;
+    const atFloor = gap <= NAV_FIT_MIN_GAP && font <= NAV_FIT_MIN_FONT
+      && (!cta || (ctaFont <= NAV_FIT_MIN_CTA_FONT && ctaPadX <= NAV_FIT_MIN_CTA_PAD_X))
+      && rightGap <= NAV_FIT_MIN_RIGHT_GAP && langPadX <= 6;
     if (required <= available || atFloor) break;
 
     if (gap > NAV_FIT_MIN_GAP) gap -= 1;
     if (font > NAV_FIT_MIN_FONT) font -= 0.5;
     if (cta && ctaFont > NAV_FIT_MIN_CTA_FONT) ctaFont -= 0.5;
+    if (cta && ctaPadX > NAV_FIT_MIN_CTA_PAD_X) ctaPadX -= 1;
+    if (rightGap > NAV_FIT_MIN_RIGHT_GAP) rightGap -= 1;
+    if (langPadX > 6) langPadX -= 1;
   }
 }
 
