@@ -679,6 +679,23 @@
   </div>
 </div>
 
+<!-- Pops up right after payment completes (today: the testing-only
+     "Continuă (testare)" button; later, the same spot a real payment
+     confirmation would trigger it from) -- same modal pattern as the
+     legal ones above. Message/number are set in JS before opening it,
+     since they carry the real registration number. -->
+<div class="modal-overlay" id="avizeConfirmModal" onclick="if(event.target===this) closeModal('avizeConfirmModal')">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 data-i18n="avize_confirm_modal_title">Cererea a fost trimisă</h3>
+      <button class="modal-close" onclick="closeModal('avizeConfirmModal')" aria-label="Închide">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="avizeConfirmModalMessage"></p>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <!-- TESTING: Turnstile script disabled along with its widget above. -->
 <!-- <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script> -->
@@ -916,6 +933,8 @@
     document.getElementById('paymentPendingPanel').hidden = true;
     document.getElementById('paymentSuccessPanel').hidden = false;
     testCompletePaymentBtn.hidden = true;
+    document.getElementById('avizeConfirmModalMessage').textContent = t('avize_confirm_modal_message', { number: registrationNumber });
+    openModal('avizeConfirmModal');
   });
 
   // Re-render the dynamically-set (non data-i18n) doc status text on a
