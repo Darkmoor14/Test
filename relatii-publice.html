@@ -205,7 +205,12 @@
     .mobile-nav-cta:hover{background:var(--copper-600);}
   }
 
-  .hero{padding:150px 0 90px;border-bottom:1px solid var(--line);position:relative;overflow:hidden;}
+  /* min-height keeps the illustration (sized off .hero's own box height,
+     see .hero-illustration below) from shrinking whenever the text
+     content gets shorter -- removing the hero-jumplinks row made the
+     whole hero ~110px shorter and visibly shrank the image along with
+     it, since nothing here was anchoring its size independently. */
+  .hero{padding:150px 0 90px;min-height:620px;border-bottom:1px solid var(--line);position:relative;overflow:hidden;}
   .hero .wrap{position:relative;z-index:2;}
   /* Real illustration replaces the old abstract hero-trace/wordmark
      pair — same "don't crop it" object-fit:contain treatment used
