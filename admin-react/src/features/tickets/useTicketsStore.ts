@@ -316,7 +316,13 @@ export function useTicketsStore(sessionEmail: string | null) {
     setEditingTicketId((prev) => (prev === t.id ? null : prev));
     clearDraft(t.id);
     const changeSummary = describeFieldChanges(t as unknown as Record<string, unknown>, payload, TICKET_FIELD_LABELS);
-    logEntityActivity(
+    // Awaited -- this used to fire-and-forget, racing the reload()/UI
+    // reset right below it. On a slow connection (or a background tab a
+    // staff member switched away from mid-click, e.g. on a phone) the
+    // insert could still be in flight when the surrounding mutation
+    // already looked "done" to the rest of the app, and it silently
+    // never showed up in Jurnal de activitate.
+    await logEntityActivity(
       'ticket',
       t.id,
       changeSummary ? `Tichetul ${t.ticket_number || ''} a fost actualizat — ${changeSummary}.` : `Tichetul ${t.ticket_number || ''} a fost actualizat (fără modificări de câmp).`,
@@ -340,7 +346,9 @@ export function useTicketsStore(sessionEmail: string | null) {
     const { error } = await ticketData.update(supabase, ticketId, { archived: false, archived_at: null });
     if (error) { console.error(error); alert('Eroare la dezarhivare. Încercați din nou.'); return false; }
     const ticket = tickets.find((t) => t.id === ticketId);
-    logEntityActivity('ticket', ticketId, `Tichetul ${ticket?.ticket_number || ''} a fost restaurat din arhivă.`);
+    // Awaited -- see saveTicketCard's comment above for why this can't
+    // stay fire-and-forget.
+    await logEntityActivity('ticket', ticketId, `Tichetul ${ticket?.ticket_number || ''} a fost restaurat din arhivă.`);
     showToast(`Tichetul ${ticket?.ticket_number || ''} a fost restaurat.`);
     await reload();
     return true;
@@ -380,10 +388,15 @@ export function useTicketsStore(sessionEmail: string | null) {
     const liveIdsToArchive = expandToDuplicateGroup(selectedIds);
     const { error } = await ticketData.updateMany(supabase, Array.from(liveIdsToArchive), { archived: true, archived_at: new Date().toISOString() });
     if (error) { console.error(error); alert('Eroare la arhivare. Încercați din nou.'); return; }
-    liveIdsToArchive.forEach((id) => {
+    // Awaited (Promise.all, not .forEach -- forEach ignores returned
+    // promises entirely) -- see saveTicketCard's comment above. This one
+    // in particular used to race setSelectedIds(new Set()) right below,
+    // which hides the whole archive bar (count === 0) and can unmount it
+    // before an un-awaited insert actually finished.
+    await Promise.all(Array.from(liveIdsToArchive).map((id) => {
       const t = tickets.find((x) => x.id === id);
-      logEntityActivity('ticket', id, `Tichetul ${t?.ticket_number || ''} a fost arhivat.`);
-    });
+      return logEntityActivity('ticket', id, `Tichetul ${t?.ticket_number || ''} a fost arhivat.`);
+    }));
     showToast(liveIdsToArchive.size === 1 ? 'Tichetul a fost arhivat.' : `${liveIdsToArchive.size} tichete au fost arhivate.`);
     setSelectedIds(new Set());
     await reload();
@@ -393,10 +406,11 @@ export function useTicketsStore(sessionEmail: string | null) {
     const result = await ticketData.updateMany(supabase, duplicateIds, { duplicate_of: canonicalId });
     if (!result.error) {
       const canonical = tickets.find((t) => t.id === canonicalId);
-      duplicateIds.forEach((id) => {
+      // Awaited (Promise.all) -- see saveTicketCard's comment above.
+      await Promise.all(duplicateIds.map((id) => {
         const dup = tickets.find((t) => t.id === id);
-        logEntityActivity('ticket', id, `Tichetul ${dup?.ticket_number || ''} a fost marcat duplicat al ${canonical?.ticket_number || ''}.`);
-      });
+        return logEntityActivity('ticket', id, `Tichetul ${dup?.ticket_number || ''} a fost marcat duplicat al ${canonical?.ticket_number || ''}.`);
+      }));
     }
     return result;
   }, [supabase, tickets, logEntityActivity]);
@@ -409,7 +423,8 @@ export function useTicketsStore(sessionEmail: string | null) {
     if (restoredStatus !== 'Terminat') { payload.archived = false; payload.archived_at = null; }
     const { error } = await ticketData.update(supabase, ticketId, payload);
     if (error) { console.error(error); alert('Eroare la anularea duplicatului. Încercați din nou.'); return; }
-    logEntityActivity('ticket', ticketId, `Tichetul ${ticket?.ticket_number || ''} — legătura de duplicat a fost anulată.`);
+    // Awaited -- see saveTicketCard's comment above.
+    await logEntityActivity('ticket', ticketId, `Tichetul ${ticket?.ticket_number || ''} — legătura de duplicat a fost anulată.`);
     showToast('Legătura de duplicat a fost anulată.');
     await reload();
   }, [supabase, tickets, reload, logEntityActivity]);
@@ -435,7 +450,8 @@ export function useTicketsStore(sessionEmail: string | null) {
     // same ticket share one id in Jurnal de activitate.
     const { data: createdRows } = await supabase.from('tickets').select('id').eq('ticket_number', ticketNumber).limit(1);
     const createdId = createdRows?.[0]?.id;
-    if (createdId) logEntityActivity('ticket', createdId, `Tichetul ${ticketNumber} a fost creat.`);
+    // Awaited -- see saveTicketCard's comment above.
+    if (createdId) await logEntityActivity('ticket', createdId, `Tichetul ${ticketNumber} a fost creat.`);
     if (!input.resolvedDateVal) sendPushNotification({ ticket_number: ticketNumber as string, address: input.address });
 
     let dateUpdateWarning: string | null = null;

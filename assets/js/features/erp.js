@@ -930,6 +930,11 @@
       const { error: qError } = await AppDataServices.erp.saveVehicle(supabaseClient, { quantity: newQuantity }, sourceReservoir.id);
       if (qError) console.error(qError);
       else logEntityActivity('masina', sourceReservoir.id, `S-au scăzut ${liters} L (alimentare ${eq.name}) — total ${newQuantity.toLocaleString('ro-RO')} L.`);
+      logEntityActivity('masina', vehicleId, `S-au adăugat ${liters} L din rezervorul propriu.`);
+    } else {
+      // The plain case -- fueled at an outside pump, no reservoir
+      // involved either way -- never logged anything at all before this.
+      logEntityActivity('masina', vehicleId, `S-au adăugat ${liters} L.`);
     }
     litersInput.value = '';
     noteInput.value = '';
@@ -1503,6 +1508,20 @@
       const { error: qError } = await AppDataServices.erp.saveVehicle(supabaseClient, { quantity: newQuantity }, reservoirId);
       if (qError) console.error(qError);
       else logEntityActivity('masina', reservoirId, `S-au adăugat ${round2(added)} L din import ${pendingFuelImportSupplier} (total ${newQuantity.toLocaleString('ro-RO')} L).`);
+    }
+    // Every OTHER imported row (a real vehicle, not a reservoir) never
+    // got an activity-log entry at all -- only the reservoir-balance
+    // branch above did, so an import that fuels regular vehicles (the
+    // normal case) silently never showed up in Activitate recentă.
+    const vehicleTotals = {};
+    toSave.forEach(r => {
+      const eq = allEquipment.find(v => v.id === r.vehicleId);
+      if (!eq || isReservoir(eq)) return;
+      vehicleTotals[r.vehicleId] = (vehicleTotals[r.vehicleId] || 0) + r.qty;
+    });
+    for (const [vehicleId, added] of Object.entries(vehicleTotals)) {
+      const eq = allEquipment.find(v => v.id === vehicleId);
+      logEntityActivity('masina', vehicleId, `S-au adăugat ${round2(added)} L din import ${pendingFuelImportSupplier}${eq ? ` (${eq.name})` : ''}.`);
     }
     pendingFuelImportRows = [];
     document.getElementById('fuelImportPreview').style.display = 'none';

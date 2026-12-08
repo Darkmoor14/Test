@@ -8,9 +8,15 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export function createLogEntityActivity(supabase: SupabaseClient, getSessionEmail: () => string | null) {
   return async function logEntityActivity(entityType: string, entityId: string, text: string): Promise<void> {
     try {
-      await supabase.from('entity_log').insert({ entity_type: entityType, entity_id: entityId, kind: 'activity', text, user_email: getSessionEmail() || null });
-    } catch {
-      // best effort -- never block the action it's describing
+      const { error } = await supabase.from('entity_log').insert({ entity_type: entityType, entity_id: entityId, kind: 'activity', text, user_email: getSessionEmail() || null });
+      // Logged (not swallowed) -- an insert that fails here used to vanish
+      // with zero trace, which is exactly why a real gap in Jurnal de
+      // activitate for tickets went unnoticed until someone spotted it
+      // missing. Still "best effort": a failure here never blocks or
+      // rolls back the action it's describing.
+      if (error) console.error('logEntityActivity insert failed:', entityType, entityId, error);
+    } catch (err) {
+      console.error('logEntityActivity call failed:', entityType, entityId, err);
     }
   };
 }
