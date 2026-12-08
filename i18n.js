@@ -206,7 +206,6 @@ ro: {
 
   // Avize de amplasament (landing + 3-step request wizard — copy is a
   // placeholder throughout, pending final content)
-  nav_avize: "Avize de amplasament",
   avize_eyebrow: "Avize de amplasament",
   avize_h2: "Avize de amplasament",
   avize_lede: "Avizator INSTA GRUP SA - Concesionar al serviciului de Iluminat Public al Municipiul Târgu Mureș. În vederea simplificării și eficientizării procesului de avizare, depunerea cererilor, transmiterea documentațiilor tehnice, achitarea tarifelor, transmiterea eventualelor completări și comunicarea avizelor se realizează în format electronic, prin intermediul platformei de avizare a concesionarului.",
@@ -504,8 +503,6 @@ en: {
   submit_success_html: "Your report has been registered with number {num}. Thank you!",
   submit_error: "An error occurred while submitting your report. Please try again or call 0265 253 997.",
   select_type_error: "Please select the issue type first.",
-
-  nav_avize: "Siting Permits",
   avize_eyebrow: "Siting Permits",
   avize_h2: "Siting Permits",
   avize_lede: "Permit issuer: INSTA GRUP SA - concessionaire of the Public Lighting service for the Municipality of Târgu Mureș. To simplify and streamline the permitting process, submitting applications, sending technical documentation, paying fees, sending any supplementary documents, and communicating permits are all carried out electronically, through the concessionaire's own permitting platform.",
@@ -797,8 +794,6 @@ hu: {
   submit_success_html: "A bejelentést rögzítettük, száma: {num}. Köszönjük!",
   submit_error: "Hiba történt a bejelentés küldésekor. Kérjük, próbálja újra, vagy hívja a 0265 253 997 számot.",
   select_type_error: "Előbb válassza ki a bejelentés típusát.",
-
-  nav_avize: "Telephely-engedélyek",
   avize_eyebrow: "Telephely-engedélyek",
   avize_h2: "Telephely-engedélyek",
   avize_lede: "Engedélyező: INSTA GRUP SA - Marosvásárhely Megyei Jogú Város közvilágítási szolgáltatásának koncesszori jogosultja. Az engedélyezési folyamat egyszerűsítése és hatékonyabbá tétele érdekében a kérelmek benyújtása, a műszaki dokumentációk továbbítása, a díjak befizetése, az esetleges kiegészítések továbbítása, valamint az engedélyek közlése elektronikus formában, a koncesszor saját engedélyezési platformján keresztül történik.",
