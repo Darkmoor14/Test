@@ -182,6 +182,8 @@
   }
   .btn-primary{background:var(--copper-500);color:var(--paper-000);}
   .btn-primary:hover{background:var(--copper-600);}
+  .btn-ghost{border-color:var(--line-strong);color:var(--ink-900);}
+  .btn-ghost:hover{border-color:var(--copper-500);color:var(--copper-600);}
 
   /* ===== AVIZE DE AMPLASAMENT — LANDING ===== */
   .avize-hero{
@@ -190,7 +192,8 @@
   }
   .avize-hero .section-head{max-width:640px;margin-bottom:0;}
   .avize-hero .section-head p{color:var(--ink-900);font-size:17.5px;margin-top:14px;margin-bottom:36px;line-height:1.65;}
-  .avize-hero .btn-primary{font-size:14.5px;padding:16px 32px;}
+  .avize-hero-actions{display:flex;gap:14px;flex-wrap:wrap;}
+  .avize-hero .btn-primary, .avize-hero .btn-ghost{font-size:14.5px;padding:16px 32px;}
 
   footer{background:var(--paper-050);color:var(--ink-900);padding:32px 0;font-size:12.5px;border-top:1px solid var(--line);margin-top:auto;}
   .footer-inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;}
@@ -305,7 +308,10 @@
       <h2 data-i18n="avize_h2">Avize de amplasament</h2>
       <p data-i18n="avize_lede">Conținutul acestei pagini este în pregătire. Informații complete despre avizele de amplasament vor fi publicate în curând.</p>
     </div>
-    <a href="avize-de-amplasament/solicitare.html" class="btn btn-primary" data-i18n="avize_cta_btn">Adresează o solicitare →</a>
+    <div class="avize-hero-actions">
+      <button type="button" class="btn btn-ghost" onclick="openModal('avizeInstructionsModal')" data-i18n="avize_instructions_btn">Instrucțiuni</button>
+      <a href="avize-de-amplasament/solicitare.html" class="btn btn-primary" data-i18n="avize_cta_btn">Adresează o solicitare →</a>
+    </div>
   </div>
 </section>
 
@@ -320,6 +326,64 @@
     <span data-i18n="footer_location">Târgu-Mureș, România</span>
   </div>
 </footer>
+
+<div class="modal-overlay" id="avizeInstructionsModal" onclick="if(event.target===this) closeModal('avizeInstructionsModal')">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Instrucțiuni privind obținerea avizelor de amplasament și coexistență cu sistemul de iluminat public</h3>
+      <button class="modal-close" onclick="closeModal('avizeInstructionsModal')" aria-label="Închide">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="legal-ro-note" data-i18n="legal_ro_only_note" style="font-style:italic;color:var(--ink-900);margin-bottom:18px;">Acest document este disponibil oficial doar în limba română.</p>
+      <p><strong>Avizator:</strong> INSTA GRUP SA – Concesionar al Serviciului de Iluminat Public al Municipiului Târgu Mureș.</p>
+      <p>În vederea simplificării și eficientizării procesului de avizare, depunerea cererilor, transmiterea documentațiilor tehnice, achitarea tarifelor, transmiterea eventualelor completări și comunicarea avizelor se realizează în format electronic, prin intermediul platformei de avizare a concesionarului.</p>
+
+      <h4>1. Depunerea solicitării de avizare</h4>
+      <p>Solicitantul va accesa platforma electronică de avizare disponibilă la următoarea adresă: <a href="avize-de-amplasament/solicitare.html">avize-de-amplasament/solicitare.html</a></p>
+      <p>Prin intermediul acestei platforme, solicitantul va parcurge următoarele etape:</p>
+      <ul>
+        <li>completarea formularului electronic de solicitare a avizului;</li>
+        <li>încărcarea documentației necesare avizării;</li>
+        <li>accesarea linkului de plată și achitarea tarifului de avizare, după caz.</li>
+      </ul>
+      <p>Datele de identificare și de facturare, precum și adresa de e-mail înscrise în formular trebuie să fie corecte și complete.</p>
+      <p>Adresa de e-mail indicată în cerere va fi utilizată pentru corespondența ulterioară aferentă solicitării de avizare.</p>
+
+      <h4>2. Conținutul documentației necesare avizării</h4>
+      <p>Documentația încărcată pe platforma electronică va cuprinde:</p>
+      <ul>
+        <li><strong>Certificatul de urbanism</strong>, inclusiv eventualele anexe ale acestuia;</li>
+        <li><strong>Partea scrisă</strong> – memoriul tehnic aferent lucrărilor propuse, din care să rezulte natura, amplasamentul și caracteristicile acestora;</li>
+        <li><strong>Partea desenată</strong> – planurile de situație la scara 1:500, cu reprezentarea clară a lucrărilor propuse, a limitelor amplasamentului și a infrastructurii tehnico-edilitare existente, în măsura în care aceasta este cunoscută.</li>
+      </ul>
+      <p>Documentele vor fi încărcate în format PDF, integral și lizibil, cu păstrarea scării de reprezentare a planurilor de situație.</p>
+
+      <h4>3. Achitarea tarifului de avizare și emiterea facturii</h4>
+      <p>Tarifele de avizare aplicabile sunt cele aprobate prin hotărârile Consiliului Local al Municipiului Târgu Mureș, aflate în vigoare la data solicitării.</p>
+      <p>Achitarea tarifului se va realiza prin accesarea linkului de plată disponibil în cadrul platformei electronice, sumele fiind încasate direct în contul avizatorului.</p>
+      <p>Factura aferentă serviciului de avizare va fi emisă ulterior efectuării plății, pe baza datelor de facturare înscrise în formularul electronic, și va fi transmisă la adresa de e-mail indicată în cerere, cu respectarea prevederilor legale privind facturarea electronică.</p>
+      <p>În situațiile în care, potrivit reglementărilor aplicabile, emiterea avizului nu este supusă tarifării, etapa de plată nu este necesară.</p>
+
+      <h4>4. Analizarea documentației și solicitarea completărilor</h4>
+      <p>Documentația depusă va fi analizată de către personalul de specialitate al avizatorului, în vederea stabilirii condițiilor de coexistență a lucrărilor propuse cu infrastructura Sistemului de Iluminat Public.</p>
+      <p>În situația în care sunt necesare clarificări, completări sau modificări ale documentației, solicitantului i se va transmite, la adresa de e-mail indicată în cerere, o comunicare care va cuprinde solicitările formulate de avizator, precum și un link dedicat pentru încărcarea documentelor solicitate.</p>
+      <p>Transmiterea documentelor în completare se va realiza prin accesarea linkului comunicat, acestea fiind asociate solicitării inițiale, fără a fi necesară înregistrarea unei noi cereri de avizare.</p>
+
+      <h4>5. Termenele de avizare</h4>
+      <p>Termenele de solicitare a clarificărilor, completărilor sau modificărilor documentației, precum și termenele de emitere a avizelor sunt cele prevăzute de legislația în vigoare.</p>
+      <p>Calculul termenelor și efectele solicitărilor de clarificare, completare sau modificare asupra acestora se stabilesc în conformitate cu prevederile legale aplicabile.</p>
+
+      <h4>6. Emiterea și comunicarea avizului</h4>
+      <p>Avizul emis va fi transmis în format electronic la adresa de e-mail indicată în cererea de avizare.</p>
+      <p>În cazul documentațiilor supuse avizării prin intermediul Comisiei de Acord Unic (CAU) sau al Comisiei Locale de Avizare Integrată (CLAI), transmiterea documentațiilor, solicitarea eventualelor clarificări și completări, precum și comunicarea avizelor și a punctelor de vedere se vor realiza cu respectarea circuitului documentelor stabilit prin regulamentele de organizare și funcționare ale acestor comisii și prin protocoalele de colaborare încheiate cu Municipiul Târgu Mureș.</p>
+
+      <h4>7. Dispoziții generale</h4>
+      <p>Solicitantul are responsabilitatea de a furniza informații corecte, de a încărca documentații complete și lizibile și de a urmări corespondența electronică aferentă solicitării, inclusiv mesajele care pot fi direcționate automat în folderul Spam/Junk.</p>
+      <p>Întregul circuit de avizare se desfășoară în format electronic, fără a fi necesară deplasarea solicitantului la sediul avizatorului, cu excepția situațiilor în care legislația aplicabilă impune o altă procedură.</p>
+      <p>Competența de avizare a concesionarului este limitată la infrastructura Sistemului de Iluminat Public aflată în administrarea sa, în conformitate cu prevederile contractului de delegare a gestiunii serviciului.</p>
+    </div>
+  </div>
+</div>
 
 <div class="modal-overlay" id="gdprModal" onclick="if(event.target===this) closeModal('gdprModal')">
   <div class="modal-card">
