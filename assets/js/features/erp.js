@@ -1125,7 +1125,7 @@
       months.forEach(m => {
         const aoa = fuelReportAoaForPeriod(vehicles, year, m);
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        autosizeWorksheet(ws, aoa);
+        autosizeSheetJSWorksheet(ws, aoa);
         XLSX.utils.book_append_sheet(workbook, ws, `${REPORT_MONTHS[m - 1]} ${year}`.slice(0, 31));
       });
       const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });

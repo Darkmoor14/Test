@@ -122,6 +122,24 @@
     });
   }
 
+  // SheetJS-flavored counterpart to the one above -- the fuel report
+  // (exportFuelReportToExcel, erp.js) still builds its workbook with the
+  // free SheetJS build (XLSX.utils.aoa_to_sheet), which has no
+  // .getColumn()/.width API at all; column widths there are set via the
+  // worksheet's own '!cols' array of { wch } entries instead. Calling the
+  // ExcelJS version on one of these sheets throws "ws.getColumn is not a
+  // function" -- this is the fix for exactly that.
+  function autosizeSheetJSWorksheet(ws, rows){
+    const widths = [];
+    rows.forEach(row => {
+      row.forEach((value, index) => {
+        const text = value == null ? '' : String(value);
+        widths[index] = Math.max(widths[index] || 0, text.length);
+      });
+    });
+    ws['!cols'] = widths.map(width => ({ wch: Math.min(Math.max(width + 2, 12), 40) }));
+  }
+
   function addMonthlyWorksheet(workbook, stats, year){
     const rows = [
       [`Sesizări ${stats.name} ${year}`],
