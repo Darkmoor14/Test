@@ -1424,6 +1424,12 @@
   #machinesFuelReportTable tr.row-error td{background:var(--signal-red-bg);color:var(--signal-red);}
   #machinesFuelReportTable .mt-warn{color:var(--signal-orange);font-weight:600;}
   #machinesFuelReportTable .mt-trend-flag{color:var(--signal-red);font-weight:700;font-size:16px;cursor:help;}
+  /* Pre-existing gap: this table's Mașină cell uses the same
+     .mt-name-cell class as #machinesTable's, but the white-space:normal
+     wrap rule above was only ever scoped to #machinesTable -- a long
+     vehicle name here truncated with no way to notice until this
+     table's own column widths got tight enough to actually show it. */
+  #machinesFuelReportTable .mt-name-cell{white-space:normal;}
   #machinesFuelReportTable .mt-name{font-weight:600;color:var(--ink-900);}
   #machinesFuelReportTable .fuel-log-edit-btn{margin-left:auto;}
   /* Same row/font sizing as Prezentare generală's table (shared
@@ -1588,6 +1594,23 @@
   .overview-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .overview-table td.overview-address-cell,
   .overview-table td.overview-name-cell{white-space:normal;}
+  /* Generic reusable counterpart to the two above, for every other
+     table's own free-text columns (company names, addresses, notes) --
+     one shared class instead of a new single-use one per table. */
+  .overview-table td.overview-wrap-cell{white-space:normal;}
+
+  /* Same reasoning as the Tickets table above (min-width derived from
+     each column's own measured real-content width, not guessed) --
+     see each table's row-render function for what was actually
+     measured. Below its own floor, each one scrolls horizontally via
+     the shared .overview-table-scroll rather than truncating. */
+  #machinesTable{min-width:1080px;}
+  #machinesFuelReportTable{min-width:1030px;}
+  #hrEmployeesTable{min-width:820px;}
+  #hrWorktimeTable{min-width:820px;}
+  #hrVacationTable{min-width:830px;}
+  #avizeRequestsTable{min-width:1070px;}
+  #staffRolesTable{min-width:950px;}
   .overview-table th{
     position:sticky;top:0;background:var(--paper-050);z-index:1;
     text-align:left;padding:10px 12px;font-family:var(--mono);font-size:10px;

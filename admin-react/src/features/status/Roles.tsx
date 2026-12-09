@@ -125,10 +125,11 @@ export function Roles({ sessionEmail }: { sessionEmail: string | null }) {
       <div className="status-grid">
         <div className="status-card status-card-wide">
           <div className="overview-table-wrap">
+          <div className="overview-table-scroll">
             <table className="overview-table" id="staffRolesTable">
               <colgroup>
-                <col style={{ width: '19%' }} /><col style={{ width: '10%' }} /><col style={{ width: '10%' }} /><col style={{ width: '9%' }} />
-                <col style={{ width: '7%' }} /><col style={{ width: '10%' }} /><col style={{ width: '7%' }} /><col style={{ width: '11%' }} /><col style={{ width: '17%' }} />
+                <col style={{ width: '30%' }} /><col style={{ width: '6%' }} /><col style={{ width: '6%' }} /><col style={{ width: '6%' }} />
+                <col style={{ width: '6%' }} /><col style={{ width: '6%' }} /><col style={{ width: '6%' }} /><col style={{ width: '10%' }} /><col style={{ width: '24%' }} />
               </colgroup>
               <thead>
                 <tr>
@@ -155,7 +156,7 @@ export function Roles({ sessionEmail }: { sessionEmail: string | null }) {
                     const notified = notifiedEmails.has(email);
                     return (
                       <tr key={email}>
-                        <td>{email}{isSelf && <span className="backlog-tag">tu</span>}</td>
+                        <td className="overview-wrap-cell">{email}{isSelf && <span className="backlog-tag">tu</span>}</td>
                         {(['tickets', 'proiecte', 'erp', 'hr', 'docs', 'god'] as RoleKey[]).map((role) => {
                           const lockedSelf = isSelf && role === 'god';
                           const togglePending = pendingToggles.has(`${email}:${role}`);
@@ -192,6 +193,7 @@ export function Roles({ sessionEmail }: { sessionEmail: string | null }) {
                 )}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       </div>

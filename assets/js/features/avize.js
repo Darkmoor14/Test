@@ -159,8 +159,8 @@
           <td>${avizeStatusBadgeHtml(req.review_status)}</td>
           <td>${regNum}</td>
           <td>${formatAvizeTimestampRO(req.created_at)}</td>
-          <td>${escapeHtml(req.pf_name)}</td>
-          <td>${escapeHtml(req.wk_type)}</td>
+          <td class="overview-wrap-cell">${escapeHtml(req.pf_name)}</td>
+          <td class="overview-wrap-cell">${escapeHtml(req.wk_type)}</td>
           <td>${formatAvizeDueDate(req.due_date)}</td>
           <td>
             <div class="avize-docs-cell">

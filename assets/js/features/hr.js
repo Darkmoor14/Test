@@ -64,9 +64,9 @@
     if (!allHrEmployees.length) { tbody.innerHTML = '<tr><td colspan="6" class="no-results">Niciun angajat încă — adaugă primul.</td></tr>'; return; }
     tbody.innerHTML = allHrEmployees.map(emp => `
       <tr>
-        <td>${escapeHtml(emp.full_name)}</td>
+        <td class="overview-wrap-cell">${escapeHtml(emp.full_name)}</td>
         <td>${emp.date_of_birth ? formatWoDateRO(emp.date_of_birth) : '—'}</td>
-        <td>${emp.address ? escapeHtml(emp.address) : '—'}</td>
+        <td class="overview-wrap-cell">${emp.address ? escapeHtml(emp.address) : '—'}</td>
         <td>${emp.vacation_days_allowed}</td>
         <td>${hrVacationUsedForEmployee(emp.id)}</td>
         <td>
@@ -134,11 +134,11 @@
     if (!allHrWorktime.length) { tbody.innerHTML = '<tr><td colspan="6" class="no-results">Nicio înregistrare de pontaj încă.</td></tr>'; return; }
     tbody.innerHTML = allHrWorktime.map(wt => `
       <tr>
-        <td>${escapeHtml(hrEmployeeName(wt.employee_id))}</td>
+        <td class="overview-wrap-cell">${escapeHtml(hrEmployeeName(wt.employee_id))}</td>
         <td>${formatWoDateRO(wt.work_date)}</td>
         <td>${wt.hours_worked}</td>
         <td>${wt.extra_hours}</td>
-        <td>${wt.notes ? escapeHtml(wt.notes) : ''}</td>
+        <td class="overview-wrap-cell">${wt.notes ? escapeHtml(wt.notes) : ''}</td>
         <td>
           <button type="button" class="btn hr-wt-edit-btn" data-id="${escapeHtml(wt.id)}">Editează</button>
           <button type="button" class="btn hr-wt-delete-btn" data-id="${escapeHtml(wt.id)}">Șterge</button>
@@ -247,11 +247,11 @@
     if (!allHrVacation.length) { tbody.innerHTML = '<tr><td colspan="6" class="no-results">Nicio înregistrare de concediu încă.</td></tr>'; return; }
     tbody.innerHTML = allHrVacation.map(v => `
       <tr>
-        <td>${escapeHtml(hrEmployeeName(v.employee_id))}</td>
+        <td class="overview-wrap-cell">${escapeHtml(hrEmployeeName(v.employee_id))}</td>
         <td>${formatWoDateRO(v.start_date)}</td>
         <td>${formatWoDateRO(v.end_date)}</td>
         <td>${v.days_used}</td>
-        <td>${v.notes ? escapeHtml(v.notes) : ''}</td>
+        <td class="overview-wrap-cell">${v.notes ? escapeHtml(v.notes) : ''}</td>
         <td>
           <button type="button" class="btn hr-vac-edit-btn" data-id="${escapeHtml(v.id)}">Editează</button>
           <button type="button" class="btn hr-vac-delete-btn" data-id="${escapeHtml(v.id)}">Șterge</button>

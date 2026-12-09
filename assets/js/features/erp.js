@@ -342,8 +342,8 @@
           const val = c.remaining >= 0 ? `${c.remaining} ${c.unit}` : `depășit cu ${Math.abs(c.remaining)} ${c.unit}`;
           return `<span class="${cls}">${val}${cls ? ' ⚠' : ''}</span>`;
         }).filter(Boolean);
-        if (!parts.length) return '<td class="mt-na">—</td>';
-        return `<td>${parts.join(' · ')}</td>`;
+        if (!parts.length) return '<td class="mt-na overview-wrap-cell">—</td>';
+        return `<td class="overview-wrap-cell">${parts.join(' · ')}</td>`;
       }
       tbody.innerHTML = rowsToRender.map(eq => {
         if (isReservoir(eq)) {
