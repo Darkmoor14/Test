@@ -1425,6 +1425,7 @@
   .mt-row-actions{display:flex;gap:6px;justify-content:flex-end;}
   #machinesFuelReportTable tr.row-error td{background:var(--signal-red-bg);color:var(--signal-red);}
   #machinesFuelReportTable .mt-warn{color:var(--signal-orange);font-weight:600;}
+  #machinesFuelReportTable .mt-expired{color:var(--signal-red);font-weight:600;}
   #machinesFuelReportTable .mt-trend-flag{color:var(--signal-red);font-weight:700;font-size:16px;cursor:help;}
   /* Pre-existing gap: this table's Mașină cell uses the same
      .mt-name-cell class as #machinesTable's, but the white-space:normal

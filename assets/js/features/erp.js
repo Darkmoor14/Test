@@ -442,6 +442,22 @@
       .reduce((acc, p) => acc + Number(p.liters), 0);
     return round2(sum);
   }
+  // The reservoir's end-of-month balance, for a report you can browse
+  // back through month by month -- its live eq.quantity (reservoirLitersLabel,
+  // Prezentare generală) only ever answers "right now", which would show
+  // the same number no matter which month's report you're looking at.
+  // Every event against it (a delivery INTO it, vehicle_id === reservoirId;
+  // a vehicle fueled FROM it, source_reservoir_id === reservoirId) summed
+  // up through the given month -- bucketed by the entry's own year/month,
+  // same as every other column in this report, not by when it was typed
+  // in (entries are routinely logged after the fact).
+  function reservoirBalanceAsOf(reservoirId, year, month){
+    const sum = allVehicleFuelPurchases
+      .filter(p => (p.vehicle_id === reservoirId || p.source_reservoir_id === reservoirId)
+        && (p.year < year || (p.year === year && p.month <= month)))
+      .reduce((acc, p) => acc + (p.vehicle_id === reservoirId ? Number(p.liters) : -Number(p.liters)), 0);
+    return round2(sum);
+  }
   function fuelLogFor(vehicleId, year, month){
     return allVehicleFuelLogs.find(l => l.vehicle_id === vehicleId && l.year === year && l.month === month) || null;
   }
@@ -649,6 +665,8 @@
     tbody.innerHTML = rowsToRender.map(eq => {
       if (isReservoir(eq)) {
         const reservoirAdded = fuelPurchaseSum(eq.id, fuelReportYear, fuelReportMonth);
+        const reservoirLeftover = reservoirBalanceAsOf(eq.id, fuelReportYear, fuelReportMonth);
+        const leftoverNegative = reservoirLeftover < 0;
         return `
           <tr>
             <td class="mt-name-cell"><div class="mt-name">${escapeHtml(eq.name)}</div></td>
@@ -656,7 +674,7 @@
             <td>${na}</td>
             <td>${na}</td>
             <td>${reservoirAdded > 0 ? escapeHtml(String(reservoirAdded)) + ' L' : na}</td>
-            <td>${na}</td>
+            <td><span class="${leftoverNegative ? 'mt-expired' : ''}">rămas: ${escapeHtml(reservoirLeftover.toLocaleString('ro-RO'))} L${leftoverNegative ? ' ⚠' : ''}</span></td>
             <td>${na}</td>
             <td>${na}</td>
             <td><button type="button" class="mt-row-icon-btn fuel-log-edit-btn" data-requires-write="erp" data-vehicle-id="${escapeHtml(eq.id)}" title="Editează" aria-label="Editează ${escapeHtml(eq.name)}">
