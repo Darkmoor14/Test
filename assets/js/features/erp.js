@@ -350,7 +350,7 @@
           return `
             <tr>
               <td class="mt-name-cell"><div class="mt-name">${escapeHtml(eq.name)}</div><div class="mt-subcat">${eq.notes ? escapeHtml(eq.notes) : ''}</div></td>
-              <td><a href="#" class="ticket-link" data-vehicle-id="${escapeHtml(eq.id)}">${escapeHtml(reservoirLitersLabel(eq))}</a></td>
+              <td><a href="#" class="ticket-link${Number(eq.quantity) < 0 ? ' mt-expired' : ''}" data-vehicle-id="${escapeHtml(eq.id)}">${escapeHtml(reservoirLitersLabel(eq))}${Number(eq.quantity) < 0 ? ' ⚠' : ''}</a></td>
               <td class="mt-na">—</td>
               <td class="mt-na">—</td>
               <td class="mt-na">—</td>
@@ -926,7 +926,14 @@
       if (qError) console.error(qError);
       else logEntityActivity('masina', vehicleId, `S-au adăugat ${liters} L (total ${newQuantity.toLocaleString('ro-RO')} L).`);
     } else if (fromReservoir) {
-      const newQuantity = Math.max(0, round2(Number(sourceReservoir.quantity || 0) - liters));
+      // Not clamped to 0 -- entries get logged after the fact and out of
+      // the real chronological order fuel actually left the tank in, so
+      // draws can legitimately outrun what's on record as delivered so
+      // far. Clamping here just discarded that shortfall instead of
+      // carrying it forward, so the next real delivery looked like it
+      // refilled the tank to its full amount when actually some of it
+      // was already owed to draws that had happened first.
+      const newQuantity = round2(Number(sourceReservoir.quantity || 0) - liters);
       const { error: qError } = await AppDataServices.erp.saveVehicle(supabaseClient, { quantity: newQuantity }, sourceReservoir.id);
       if (qError) console.error(qError);
       else logEntityActivity('masina', sourceReservoir.id, `S-au scăzut ${liters} L (alimentare ${eq.name}) — total ${newQuantity.toLocaleString('ro-RO')} L.`);
@@ -974,7 +981,10 @@
     const sourceReservoir = (!isRes && purchase && purchase.source_reservoir_id)
       ? allEquipment.find(e => e.id === purchase.source_reservoir_id) : null;
     if (isRes && purchase) {
-      const newQuantity = Math.max(0, round2(Number(eq.quantity || 0) - Number(purchase.liters)));
+      // Same reasoning as the draw-from-reservoir branch above -- not
+      // clamped to 0, so undoing a delivery correctly re-exposes any
+      // deficit that later draws had already been covering against it.
+      const newQuantity = round2(Number(eq.quantity || 0) - Number(purchase.liters));
       const { error: qError } = await AppDataServices.erp.saveVehicle(supabaseClient, { quantity: newQuantity }, vehicleId);
       if (qError) console.error(qError);
       else logEntityActivity('masina', vehicleId, `S-a anulat o alimentare de ${purchase.liters} L (total ${newQuantity.toLocaleString('ro-RO')} L).`);
