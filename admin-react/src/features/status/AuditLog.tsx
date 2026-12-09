@@ -122,7 +122,7 @@ export function AuditLog() {
           <p className="status-note" style={{ marginTop: 0, marginBottom: 12 }}>
             Schimbările de stare și notițele adăugate pe sesizări, proiecte publice, avarii de rețea, elemente Look-ahead din LPS și inventarul Resurse și inventar (echipamente, mașini, materiale, produse) — toate, într-un singur fir cronologic.
           </p>
-          <div className="entity-log-list" style={{ maxHeight: 560 }}>
+          <div className="entity-log-list">
             {loading ? (
               <p className="status-history-empty">Se încarcă…</p>
             ) : filtered.length === 0 ? (

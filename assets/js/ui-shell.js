@@ -225,3 +225,39 @@
     document.querySelectorAll('.mobile-sheet-panel').forEach(el => wrapScrollable(el, 'mobile-sheet-panel-scroll'));
     document.querySelectorAll('.overview-table-wrap').forEach(el => wrapScrollable(el, 'overview-table-scroll'));
   })();
+
+  // .overview-table-wrap's CSS gives it a flat max-height (600px) as a
+  // fallback -- see admin.css -- but every panel has a different amount
+  // of header above its table (toolbar, priority-grid filter cards,
+  // none at all for e.g. Roluri), so a single fixed number either cuts
+  // tables off early on a tall monitor or, for a leaner header, leaves
+  // them shorter than the screen actually allows. Measuring each wrap's
+  // own distance from the top of the viewport and sizing it down to the
+  // bottom of the window (instead of a guessed constant) makes every
+  // table use exactly the space it actually has, on any screen.
+  (function(){
+    const BOTTOM_MARGIN = 28;
+    const MIN_HEIGHT = 220;
+    function syncOverviewTableHeights(){
+      document.querySelectorAll('.overview-table-wrap, .entity-log-list').forEach(el => {
+        // offsetParent is null for anything inside a display:none
+        // .admin-panel (an inactive tab) -- its rect would read as 0
+        // and there's nothing visible to size yet anyway.
+        if (!el.offsetParent) return;
+        const top = el.getBoundingClientRect().top;
+        const available = window.innerHeight - top - BOTTOM_MARGIN;
+        el.style.maxHeight = Math.max(available, MIN_HEIGHT) + 'px';
+      });
+    }
+    window.addEventListener('resize', syncOverviewTableHeights);
+    // Tab switches just toggle .active on an .admin-panel -- that's the
+    // one DOM change common to every tab (vanilla ones via classList in
+    // lps.js, React ones the same way), so watching for it here covers
+    // every table without this needing to hook into each panel's own
+    // render/mount call individually.
+    const panelVisibilityObserver = new MutationObserver(syncOverviewTableHeights);
+    document.querySelectorAll('.admin-panel').forEach(panel => {
+      panelVisibilityObserver.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    });
+    syncOverviewTableHeights();
+  })();
