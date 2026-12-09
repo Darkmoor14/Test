@@ -1121,11 +1121,21 @@
   // delivered INTO the reservoir that month (a separate, supply-side
   // number -- refilling the tank isn't the same as a vehicle using
   // fuel), and total km driven across every km-tracking vehicle.
+  // The 4 real subcategories, in the same order as the filter cards --
+  // 'rezervor' excluded, same as everywhere else that lists Parc Auto's
+  // actual vehicle types (it's the fuel SOURCE, not one more category
+  // of vehicle using fuel).
+  const VEHICLE_REPORT_CATEGORIES = Object.keys(VEHICLE_SUBCAT_LABEL).filter(k => k !== 'rezervor');
   function fuelReportCoverAoa(vehicles, year, months){
-    const header = ['Lună', 'Litri folosiți (vehicule)', 'Litri alimentați (rezervor)', 'Km parcurși'];
+    const header = ['Lună', 'Litri folosiți (vehicule)',
+      ...VEHICLE_REPORT_CATEGORIES.map(cat => `Litri – ${VEHICLE_SUBCAT_LABEL[cat]}`),
+      'Litri alimentați (rezervor)', 'Km parcurși'];
     const realVehicles = vehicles.filter(eq => !isReservoir(eq));
     const reservoirs = vehicles.filter(eq => isReservoir(eq));
     const rows = months.map(m => {
+      const litersByCategory = (cat) => round2(realVehicles
+        .filter(eq => eq.category === cat)
+        .reduce((acc, eq) => acc + fuelPurchaseSum(eq.id, year, m), 0));
       const usedLiters = round2(realVehicles.reduce((acc, eq) => acc + fuelPurchaseSum(eq.id, year, m), 0));
       const filledLiters = round2(reservoirs.reduce((acc, eq) => acc + fuelPurchaseSum(eq.id, year, m), 0));
       const kmDriven = realVehicles.reduce((acc, eq) => {
@@ -1133,7 +1143,9 @@
         const kmC = vehicleFuelConsumptionFor(eq, 'km', year, m);
         return acc + (kmC.delta != null ? kmC.delta : 0);
       }, 0);
-      return [`${REPORT_MONTHS[m - 1]} ${year}`, usedLiters, filledLiters, kmDriven];
+      return [`${REPORT_MONTHS[m - 1]} ${year}`, usedLiters,
+        ...VEHICLE_REPORT_CATEGORIES.map(litersByCategory),
+        filledLiters, kmDriven];
     });
     return [header, ...rows];
   }
