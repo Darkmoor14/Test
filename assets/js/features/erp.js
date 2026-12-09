@@ -246,22 +246,22 @@
   // a page swap in its own meaning for "Notificări" -- Raport lunar
   // consum cares about over-limit fuel consumption, not expiring
   // documents, so reusing the doc-based list there would be wrong.
-  // totalInfo carries what used to be the separate "45 mașini" / "12 din
-  // 45 mașini" toolbar text -- folded into this same card row instead of
-  // sitting apart from it, as a card that's never itself a filter (no
-  // data-subcat, no click handler, never gets .active) so it reads as
-  // the fixed total the other cards' counts are all out of, not one
-  // more option among them.
-  function renderMachinesFilterCardsInto(cardsWrap, activeKey, onToggle, urgentOverride, totalInfo){
+  // total carries what used to be the separate "45 mașini" toolbar text
+  // -- folded into this same card row instead of sitting apart from it,
+  // as a card that's never itself a filter (no data-subcat, no click
+  // handler, never gets .active) so it reads as the fixed total the
+  // other cards' counts are all out of, not one more option among them.
+  // No "N afișate" sub-line for the active filter's own count -- the
+  // active card itself already shows that, highlighted; repeating it
+  // here too was redundant.
+  function renderMachinesFilterCardsInto(cardsWrap, activeKey, onToggle, urgentOverride, total){
     if (!cardsWrap) return;
     const { urgentVehicles: docUrgentVehicles, subcatCounts } = machinesFilterCounts();
     const urgentVehicles = urgentOverride || docUrgentVehicles;
-    const isFiltered = activeKey !== 'Toate';
-    const totalCardHtml = totalInfo ? `
+    const totalCardHtml = total != null ? `
       <div class="priority-card priority-card-static">
         <span class="k">Toate</span>
-        <div class="num">${totalInfo.total}</div>
-        ${isFiltered ? `<div class="sub">${totalInfo.shown} afișate</div>` : ''}
+        <div class="num">${total}</div>
       </div>
     ` : '';
     cardsWrap.innerHTML = totalCardHtml + MACHINES_FILTER_CARD_DEFS.map(def => {
@@ -314,7 +314,7 @@
     if (showCards) {
       renderMachinesFilterCardsInto(cardsWrap, machinesSubcatFilter, (nextKey) => {
         setMachinesSubcatFilter(nextKey, { sidebarKey: 'Toate' });
-      }, null, { total: allVehicles.length, shown: filtered.length });
+      }, null, allVehicles.length);
     } else {
       cardsWrap.innerHTML = '';
     }
@@ -665,7 +665,7 @@
     renderMachinesFilterCardsInto(cardsWrap, fuelReportSubcatFilter, (nextKey) => {
       fuelReportSubcatFilter = nextKey;
       renderMachinesFuelReport();
-    }, fuelUrgentVehicles, { total: allVehicles.length, shown: vehicles.length });
+    }, fuelUrgentVehicles, allVehicles.length);
     // Same rule as Prezentare generală: the reservoir only shows on
     // "Toate" nefiltrat. It doesn't track km/hours, Consum efectiv,
     // Consum normat, or a trend, so every one of those columns is just
