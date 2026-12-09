@@ -1364,6 +1364,13 @@
     display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;
     margin-bottom:28px;
   }
+  /* Parc Auto and Raport lunar consum used to open with a .toolbar (the
+     "45 mașini" count, here the month nav too) that gave the panel some
+     breathing room below the tab header before anything else did --
+     folding that count into the card row itself (see .priority-card-static
+     above) left this grid as the very first thing in the panel, flush
+     against the header with no gap. */
+  #panel-machines > .priority-grid, #panel-machines-fuel-report > .priority-grid{margin-top:20px;}
   /* Home icon/tab only exist for vlasbogdan@ — the start screen (see
      panel-home, initHomeClock()/renderTodoNotes()) is built
      specifically around what this one report-writing role needs to
@@ -1411,6 +1418,12 @@
   .priority-card.active{border-color:var(--copper-500);background:var(--copper-050);}
   .priority-card.active .k{color:var(--copper-600);}
   .priority-card.active .num{color:var(--copper-600);}
+  /* The fixed "Toate" total card folded into Parc Auto's and Raport
+     lunar consum's own filter-card row (see totalInfo in erp.js) --
+     same look as the rest of the row, but never itself a filter, so it
+     drops the pointer cursor and hover lift the real toggle cards get. */
+  .priority-card.priority-card-static{cursor:default;}
+  .priority-card.priority-card-static:hover{border-color:var(--line-strong);transform:none;}
   /* Parc Auto's table reuses .overview-table (Sesizări) wholesale for a
      consistent look — only the vehicle-specific bits below are new. */
   #machinesTable .mt-name-cell{white-space:normal;}

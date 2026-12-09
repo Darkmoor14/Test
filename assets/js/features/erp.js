@@ -246,11 +246,25 @@
   // a page swap in its own meaning for "Notificări" -- Raport lunar
   // consum cares about over-limit fuel consumption, not expiring
   // documents, so reusing the doc-based list there would be wrong.
-  function renderMachinesFilterCardsInto(cardsWrap, activeKey, onToggle, urgentOverride){
+  // totalInfo carries what used to be the separate "45 mașini" / "12 din
+  // 45 mașini" toolbar text -- folded into this same card row instead of
+  // sitting apart from it, as a card that's never itself a filter (no
+  // data-subcat, no click handler, never gets .active) so it reads as
+  // the fixed total the other cards' counts are all out of, not one
+  // more option among them.
+  function renderMachinesFilterCardsInto(cardsWrap, activeKey, onToggle, urgentOverride, totalInfo){
     if (!cardsWrap) return;
     const { urgentVehicles: docUrgentVehicles, subcatCounts } = machinesFilterCounts();
     const urgentVehicles = urgentOverride || docUrgentVehicles;
-    cardsWrap.innerHTML = MACHINES_FILTER_CARD_DEFS.map(def => {
+    const isFiltered = activeKey !== 'Toate';
+    const totalCardHtml = totalInfo ? `
+      <div class="priority-card priority-card-static">
+        <span class="k">Toate</span>
+        <div class="num">${totalInfo.total}</div>
+        ${isFiltered ? `<div class="sub">${totalInfo.shown} afișate</div>` : ''}
+      </div>
+    ` : '';
+    cardsWrap.innerHTML = totalCardHtml + MACHINES_FILTER_CARD_DEFS.map(def => {
       const count = def.key === 'notificari' ? urgentVehicles.length : subcatCounts[def.key];
       const isActive = activeKey === def.key;
       const isWarn = def.key === 'notificari' && count > 0;
@@ -262,8 +276,10 @@
       `;
     }).join('');
     // Clicking an already-active card clears it back to "Toate" —
-    // a card is a toggle, not a one-way door.
-    cardsWrap.querySelectorAll('.priority-card').forEach(card => {
+    // a card is a toggle, not a one-way door. Scoped off the static
+    // total card above -- it has no data-subcat, so it isn't part of
+    // this toggle at all.
+    cardsWrap.querySelectorAll('.priority-card[data-subcat]').forEach(card => {
       card.addEventListener('click', () => {
         const nextKey = activeKey === card.dataset.subcat ? 'Toate' : card.dataset.subcat;
         onToggle(nextKey);
@@ -278,20 +294,6 @@
     if (!cardsWrap || !tbody || !tableWrap || !cardsList) return;
     const { allVehicles, urgentVehicles } = machinesFilterCounts();
 
-    // The cards only make sense as a quick-filter on top of "Prezentare
-    // generală" — once you've navigated into a specific sidebar section
-    // (Mașină mică, Camion, ...) you're already looking at just that
-    // category, so re-showing the same cards there is redundant.
-    const showCards = machinesSidebarKey === 'Toate';
-    cardsWrap.style.display = showCards ? '' : 'none';
-    if (showCards) {
-      renderMachinesFilterCardsInto(cardsWrap, machinesSubcatFilter, (nextKey) => {
-        setMachinesSubcatFilter(nextKey, { sidebarKey: 'Toate' });
-      });
-    } else {
-      cardsWrap.innerHTML = '';
-    }
-
     const filtered = (machinesSubcatFilter === 'Toate' ? allVehicles
       : machinesSubcatFilter === 'notificari' ? urgentVehicles
       : allVehicles.filter(eq => eq.category === machinesSubcatFilter))
@@ -303,10 +305,19 @@
     const reservoirRows = machinesSubcatFilter === 'Toate' ? allReservoirs() : [];
     const rowsToRender = filtered.concat(reservoirRows);
 
-    const countEl = document.getElementById('machinesCount');
-    if (countEl) countEl.textContent = machinesSubcatFilter === 'Toate'
-      ? allVehicles.length + (allVehicles.length === 1 ? ' mașină' : ' mașini')
-      : `${filtered.length} din ${allVehicles.length} mașini`;
+    // The cards only make sense as a quick-filter on top of "Prezentare
+    // generală" — once you've navigated into a specific sidebar section
+    // (Mașină mică, Camion, ...) you're already looking at just that
+    // category, so re-showing the same cards there is redundant.
+    const showCards = machinesSidebarKey === 'Toate';
+    cardsWrap.style.display = showCards ? '' : 'none';
+    if (showCards) {
+      renderMachinesFilterCardsInto(cardsWrap, machinesSubcatFilter, (nextKey) => {
+        setMachinesSubcatFilter(nextKey, { sidebarKey: 'Toate' });
+      }, null, { total: allVehicles.length, shown: filtered.length });
+    } else {
+      cardsWrap.innerHTML = '';
+    }
 
     // Prezentare generală is the browse-everything overview, kept as a
     // table with the plate number as the one entry point — click it and
@@ -635,7 +646,6 @@
   let fuelReportSubcatFilter = 'Toate';
   function renderMachinesFuelReport(){
     const tbody = document.getElementById('machinesFuelReportTableBody');
-    const countEl = document.getElementById('machinesFuelReportCount');
     const labelEl = document.getElementById('fuelReportMonthLabel');
     const cardsWrap = document.getElementById('machinesFuelReportFilterCards');
     if (!tbody) return;
@@ -647,16 +657,15 @@
     // Notificări column's triangle) -- not the doc-expiry warnings
     // Prezentare generală's identical-looking card means.
     const fuelUrgentVehicles = allVehicles.filter(eq => vehicleFuelRatedTrendFlag(eq, fuelReportYear, fuelReportMonth));
-    renderMachinesFilterCardsInto(cardsWrap, fuelReportSubcatFilter, (nextKey) => {
-      fuelReportSubcatFilter = nextKey;
-      renderMachinesFuelReport();
-    }, fuelUrgentVehicles);
     const vehicles = (fuelReportSubcatFilter === 'Toate' ? allVehicles
       : fuelReportSubcatFilter === 'notificari' ? fuelUrgentVehicles
       : allVehicles.filter(eq => eq.category === fuelReportSubcatFilter))
       .slice()
       .sort((a, b) => (a.plate_number || '').localeCompare(b.plate_number || '', 'ro'));
-    if (countEl) countEl.textContent = vehicles.length + (vehicles.length === 1 ? ' mașină' : ' mașini');
+    renderMachinesFilterCardsInto(cardsWrap, fuelReportSubcatFilter, (nextKey) => {
+      fuelReportSubcatFilter = nextKey;
+      renderMachinesFuelReport();
+    }, fuelUrgentVehicles, { total: allVehicles.length, shown: vehicles.length });
     // Same rule as Prezentare generală: the reservoir only shows on
     // "Toate" nefiltrat. It doesn't track km/hours, Consum efectiv,
     // Consum normat, or a trend, so every one of those columns is just
