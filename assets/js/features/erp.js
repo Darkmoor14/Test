@@ -1114,6 +1114,60 @@
     allVehicleFuelPurchases.forEach(p => years.add(p.year));
     return [...years].sort((a, b) => b - a);
   }
+  // Summary sheet ahead of each month's own -- three fleet-wide totals
+  // per exported month, not per vehicle: liters actually used (every
+  // real vehicle's own fuel bills, reservoir-sourced ones included,
+  // since that fuel left the tank into a vehicle either way), liters
+  // delivered INTO the reservoir that month (a separate, supply-side
+  // number -- refilling the tank isn't the same as a vehicle using
+  // fuel), and total km driven across every km-tracking vehicle.
+  function fuelReportCoverAoa(vehicles, year, months){
+    const header = ['Lună', 'Litri folosiți (vehicule)', 'Litri alimentați (rezervor)', 'Km parcurși'];
+    const realVehicles = vehicles.filter(eq => !isReservoir(eq));
+    const reservoirs = vehicles.filter(eq => isReservoir(eq));
+    const rows = months.map(m => {
+      const usedLiters = round2(realVehicles.reduce((acc, eq) => acc + fuelPurchaseSum(eq.id, year, m), 0));
+      const filledLiters = round2(reservoirs.reduce((acc, eq) => acc + fuelPurchaseSum(eq.id, year, m), 0));
+      const kmDriven = realVehicles.reduce((acc, eq) => {
+        if (!vehicleTracksKm(eq)) return acc;
+        const kmC = vehicleFuelConsumptionFor(eq, 'km', year, m);
+        return acc + (kmC.delta != null ? kmC.delta : 0);
+      }, 0);
+      return [`${REPORT_MONTHS[m - 1]} ${year}`, usedLiters, filledLiters, kmDriven];
+    });
+    return [header, ...rows];
+  }
+  // Every individual fuel bill for the exported vehicles that month --
+  // the summary table above only shows each vehicle's monthly total, not
+  // which bills made it up or when. Flags which ones came off the
+  // reservoir (either a vehicle drawing from it, or a delivery into the
+  // reservoir itself) rather than an outside pump. Returns null when
+  // there's nothing to show, so the caller can skip the section
+  // entirely instead of appending an empty table.
+  function fuelReportDetailedPurchasesAoa(vehicles, year, month){
+    const vehicleIds = new Set(vehicles.map(eq => eq.id));
+    const eqById = {};
+    vehicles.forEach(eq => { eqById[eq.id] = eq; });
+    const entries = allVehicleFuelPurchases
+      .filter(p => p.year === year && p.month === month && vehicleIds.has(p.vehicle_id))
+      .slice()
+      .sort((a, b) => (a.purchase_date || '').localeCompare(b.purchase_date || ''));
+    if (!entries.length) return null;
+    const header = ['Mașină', 'Dată', 'Litri', 'Sursă'];
+    const body = entries.map(p => {
+      const eq = eqById[p.vehicle_id];
+      const source = eq && isReservoir(eq) ? 'Livrare în rezervor'
+        : p.source_reservoir_id ? 'Din rezervorul propriu'
+        : 'Pompă externă';
+      return [
+        eq ? (eq.name || '') : '',
+        p.purchase_date ? formatWoDateRO(p.purchase_date) : '',
+        Number(p.liters),
+        source,
+      ];
+    });
+    return [header, ...body];
+  }
   function fuelReportAoaForPeriod(vehicles, year, month){
     const header = ['Mașină', 'Nr. înmatriculare', 'Km (diferență)', 'Timp (diferență)', 'Total alimentare (L)', 'Consum efectiv', 'Consum normat', 'Notificări'];
     const rows = [header];
@@ -1166,8 +1220,18 @@
     btn.disabled = true;
     try {
       const workbook = XLSX.utils.book_new();
+      const coverAoa = fuelReportCoverAoa(vehicles, year, months);
+      const coverWs = XLSX.utils.aoa_to_sheet(coverAoa);
+      autosizeSheetJSWorksheet(coverWs, coverAoa);
+      XLSX.utils.book_append_sheet(workbook, coverWs, 'Rezumat');
       months.forEach(m => {
-        const aoa = fuelReportAoaForPeriod(vehicles, year, m);
+        const summaryAoa = fuelReportAoaForPeriod(vehicles, year, m);
+        const detailAoa = fuelReportDetailedPurchasesAoa(vehicles, year, m);
+        // Two blank rows then its own header, right under the vehicle
+        // summary on the same sheet -- same reasoning as the cover sheet
+        // sitting ahead of the month sheets: the detail is one scroll
+        // away from the totals it rolls up into, not off in its own tab.
+        const aoa = detailAoa ? summaryAoa.concat([[], []], [['Alimentări detaliate']], detailAoa) : summaryAoa;
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         autosizeSheetJSWorksheet(ws, aoa);
         XLSX.utils.book_append_sheet(workbook, ws, `${REPORT_MONTHS[m - 1]} ${year}`.slice(0, 31));
