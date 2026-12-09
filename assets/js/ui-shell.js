@@ -207,6 +207,16 @@
   // ran.
   (function(){
     function wrapScrollable(el, scrollClass){
+      // Idempotent -- some .overview-table-wrap elements (the React
+      // Tickets Overview table, OverviewTable.tsx) already author their
+      // own scrollClass div directly in JSX, already mounted by the
+      // time this runs (its inline mount script loads well before this
+      // one). Wrapping those again produced a redundant nested
+      // .overview-table-scroll > .overview-table-scroll, which still
+      // happened to scroll correctly (the inner one does the real
+      // work) but left the outer one doing nothing -- dead weight, not
+      // a visible bug, but worth not creating in the first place.
+      if (el.children.length === 1 && el.firstElementChild.classList.contains(scrollClass)) return;
       const inner = document.createElement('div');
       inner.className = scrollClass;
       while (el.firstChild) inner.appendChild(el.firstChild);

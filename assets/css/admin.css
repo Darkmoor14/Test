@@ -1351,8 +1351,15 @@
     .lps-eval{grid-template-columns:1fr;}
   }
 
+  /* auto-fit/minmax instead of a flat repeat(6,1fr) -- that forced
+     every card down to a sliver on anything narrower than ~1100px and
+     then, below 900px, the old rule just hid the whole row outright
+     (see the removed max-width:900px block below) rather than
+     reflowing it, so the quick-filter cards disappeared completely on
+     a merely-narrow window or a tablet. This keeps them visible and
+     legible at any width, down to one column on a phone. */
   .priority-grid{
-    display:grid;grid-template-columns:repeat(6,1fr);gap:14px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;
     margin-bottom:28px;
   }
   /* Home icon/tab only exist for vlasbogdan@ — the start screen (see
@@ -1399,12 +1406,6 @@
   .priority-card.warn .num{color:var(--signal-orange);}
   .priority-card.done .num{color:var(--signal-green-bright);}
   .priority-card .sub{font-size:12px;color:var(--ink-600);margin-top:6px;}
-  @media(max-width:900px){
-    .priority-grid{display:none;}
-  }
-  @media(max-width:560px){
-    .priority-grid{grid-template-columns:1fr;}
-  }
   .priority-card.active{border-color:var(--copper-500);background:var(--copper-050);}
   .priority-card.active .k{color:var(--copper-600);}
   .priority-card.active .num{color:var(--copper-600);}
@@ -1524,6 +1525,14 @@
     border:1px solid var(--line-strong);border-radius:9px;
     background:var(--paper-000);
     max-height:600px;
+    /* This is a flex item (.overview-section is display:flex), and a
+       flex item's default min-width:auto lets it grow past its
+       container to fit its own content instead of clipping -- without
+       this, the table's own min-width (below) just pushed this whole
+       box wider instead of triggering .overview-table-scroll's
+       overflow:auto one level in, so there was nothing to scroll and
+       the table silently overflowed the page instead. */
+    min-width:0;
     /* hidden here, auto one level in on .overview-table-scroll (see
        ui-shell.js) -- a native scrollbar ignores border-radius, so
        scrolling directly on this rounded element squared off its
@@ -1539,7 +1548,26 @@
        via position:sticky on .overview-table th as you scroll within
        this box specifically. */
   }
-  .overview-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;}
+  /* width:100% + min-width together, not just width:100% -- before,
+     the table always filled its container exactly, so as the window
+     narrowed past ~1300px every column kept shrinking in lockstep,
+     truncating every short column (Nr./Dată/Tip/Telefon/Stare/Timp)
+     along with Nume/Adresă, even though .overview-table-scroll already
+     had overflow:auto sitting right there, unused, the whole time.
+     Past this floor it now scrolls horizontally (header stays pinned
+     via position:sticky below) instead of continuing to cram text
+     into less and less room.
+     1120px isn't a guess -- it's the lowest width at which every
+     fixed-format column below (Nr./Dată/Tip/Telefon/Stare/Data
+     soluționării/Timp) still fits its own real worst-case content
+     without truncating, at its own percentage: measured each one's
+     actual rendered width directly (longest ticket number, "⚠" +
+     longest date, "Accident", a real phone number, "Soluționat", a
+     multi-week duration), then picked percentages so none of them
+     comes up short at this exact floor. Nume/Adresă wrap instead of
+     truncating either way (see their own white-space:normal below),
+     so they're sized for a reasonable look, not a hard minimum. */
+  .overview-table{width:100%;min-width:1120px;table-layout:fixed;border-collapse:collapse;font-size:13px;}
   /* Explicit widths (table-layout:fixed) instead of letting the
      browser distribute space based on content length — that's what
      was leaving odd, uneven gaps between columns before. Headers
@@ -1548,15 +1576,15 @@
      which already wrap and shouldn't change) — with headers this
      descriptive in a 9-column table, something has to give, and a
      wrapped label reads far better than a truncated one. */
-  .overview-table col.col-num{width:10%;}
-  .overview-table col.col-date{width:9%;}
+  .overview-table col.col-num{width:11%;}
+  .overview-table col.col-date{width:11%;}
   .overview-table col.col-type{width:8%;}
-  .overview-table col.col-name{width:12%;}
-  .overview-table col.col-phone{width:10%;}
-  .overview-table col.col-address{width:22%;}
+  .overview-table col.col-name{width:14%;}
+  .overview-table col.col-phone{width:11%;}
+  .overview-table col.col-address{width:16%;}
   .overview-table col.col-status{width:11%;}
-  .overview-table col.col-resolved{width:9%;}
-  .overview-table col.col-duration{width:9%;}
+  .overview-table col.col-resolved{width:10%;}
+  .overview-table col.col-duration{width:8%;}
   .overview-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .overview-table td.overview-address-cell,
   .overview-table td.overview-name-cell{white-space:normal;}
