@@ -446,17 +446,24 @@
   // back through month by month -- its live eq.quantity (reservoirLitersLabel,
   // Prezentare generală) only ever answers "right now", which would show
   // the same number no matter which month's report you're looking at.
-  // Every event against it (a delivery INTO it, vehicle_id === reservoirId;
-  // a vehicle fueled FROM it, source_reservoir_id === reservoirId) summed
-  // up through the given month -- bucketed by the entry's own year/month,
-  // same as every other column in this report, not by when it was typed
-  // in (entries are routinely logged after the fact).
-  function reservoirBalanceAsOf(reservoirId, year, month){
-    const sum = allVehicleFuelPurchases
-      .filter(p => (p.vehicle_id === reservoirId || p.source_reservoir_id === reservoirId)
-        && (p.year < year || (p.year === year && p.month <= month)))
-      .reduce((acc, p) => acc + (p.vehicle_id === reservoirId ? Number(p.liters) : -Number(p.liters)), 0);
-    return round2(sum);
+  //
+  // This works backward from that live total rather than summing forward
+  // from an assumed starting point of 0: the reservoir's own edit form
+  // (vf-reservoir-liters) can reset its level to an arbitrary absolute
+  // number at any time -- e.g. its activity log recording "Litri: 1000 →
+  // 91" -- and that reset isn't a row in vehicle_fuel_purchases at all,
+  // so summing the purchases log alone silently drops it and every
+  // month's balance comes out short by however much the reset was. The
+  // live quantity already reflects every reset exactly once; undoing
+  // only the events strictly AFTER the target month (the opposite sign
+  // of what applying them did) lands on exactly what the balance was at
+  // the end of that month, with no need to know about any reset at all.
+  function reservoirBalanceAsOf(eq, year, month){
+    const future = allVehicleFuelPurchases
+      .filter(p => (p.vehicle_id === eq.id || p.source_reservoir_id === eq.id)
+        && (p.year > year || (p.year === year && p.month > month)))
+      .reduce((acc, p) => acc + (p.vehicle_id === eq.id ? Number(p.liters) : -Number(p.liters)), 0);
+    return round2(Number(eq.quantity || 0) - future);
   }
   function fuelLogFor(vehicleId, year, month){
     return allVehicleFuelLogs.find(l => l.vehicle_id === vehicleId && l.year === year && l.month === month) || null;
@@ -665,7 +672,7 @@
     tbody.innerHTML = rowsToRender.map(eq => {
       if (isReservoir(eq)) {
         const reservoirAdded = fuelPurchaseSum(eq.id, fuelReportYear, fuelReportMonth);
-        const reservoirLeftover = reservoirBalanceAsOf(eq.id, fuelReportYear, fuelReportMonth);
+        const reservoirLeftover = reservoirBalanceAsOf(eq, fuelReportYear, fuelReportMonth);
         const leftoverNegative = reservoirLeftover < 0;
         return `
           <tr>
