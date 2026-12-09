@@ -259,5 +259,20 @@
     document.querySelectorAll('.admin-panel').forEach(panel => {
       panelVisibilityObserver.observe(panel, { attributes: true, attributeFilter: ['class'] });
     });
+    // The class-attribute watch above catches a tab becoming active, but
+    // on a page refresh landing straight on a tab that has one of these
+    // tables, the panel's content (priority-grid filter cards, the table
+    // rows themselves) often finishes loading from Supabase a moment
+    // AFTER it already became active -- its own toolbar/filter-card row
+    // can still grow or re-wrap once real counts/labels land, which
+    // shifts the wrap's top down from where it was measured. A
+    // ResizeObserver on each panel catches that regardless of what
+    // caused it (data arriving, becoming visible from display:none,
+    // its own filter cards wrapping differently) without having to hook
+    // into every render function that can change a panel's height.
+    if (window.ResizeObserver) {
+      const panelResizeObserver = new ResizeObserver(syncOverviewTableHeights);
+      document.querySelectorAll('.admin-panel').forEach(panel => panelResizeObserver.observe(panel));
+    }
     syncOverviewTableHeights();
   })();
