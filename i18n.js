@@ -93,7 +93,7 @@ ro: {
 
   // About
   about_eyebrow: "Despre noi",
-  about_h2: "25 de ani de proiecte duse la bun sfârșit",
+  about_h2: "30 de ani de proiecte duse la bun sfârșit",
   about_p1: "Proiectate şi dezvoltate pentru mediul concurenţial, produsele şi serviciile firmei au reuşit să se impună pe anumite segmente ale pieţei din judeţul Mureş şi din împrejurimi. De la înfiinţarea societăţii, în 1997, am dus la bun sfârşit peste 1500 de proiecte în domeniul instalaţiilor electrice, reţelelor de utilităţi şi infrastructurii industriale.",
   about_p2: "Beneficiarii care au intrat în portofoliul firmei noastre au făcut-o ca urmare a relaţiilor pe care echipa managerială le-a promovat în timp şi a unei strategii orientate constant către parteneriate pe termen lung.",
   about_slide1_cap: "Stație de transformare electrică",
@@ -303,7 +303,7 @@ ro: {
   // proiecte.html
   archive_eyebrow: "Arhivă completă",
   archive_h1: "Toate proiectele realizate în județul Mureș",
-  archive_lede: "Peste 25 de ani de activitate — o listă completă a lucrărilor duse la bun sfârșit, din 1997 până astăzi. Filtrați după categorie sau căutați un proiect anume.",
+  archive_lede: "Peste 30 de ani de activitate — o listă completă a lucrărilor duse la bun sfârșit, din 1997 până astăzi. Filtrați după categorie sau căutați un proiect anume.",
   archive_back: "← Înapoi la proiecte de referință",
   archive_search_ph: "Caută un proiect (ex: Sânpaul, LEA, fibră optică)...",
   archive_search_aria: "Caută un proiect",
@@ -398,7 +398,7 @@ en: {
   stat_4_label: "long-term partner clients",
 
   about_eyebrow: "About us",
-  about_h2: "25 years of projects delivered",
+  about_h2: "30 years of projects delivered",
   about_p1: "Designed and developed for a competitive market, the company's products and services have established a strong position in certain segments of the market in Mureș County and the surrounding area. Since the company was founded in 1997, we have completed over 1500 projects in electrical installations, utility networks and industrial infrastructure.",
   about_p2: "The clients who have joined our company's portfolio have done so as a result of the relationships our management team has built over time and a strategy consistently oriented towards long-term partnerships.",
   about_slide1_cap: "Electrical substation",
@@ -596,7 +596,7 @@ en: {
 
   archive_eyebrow: "Full archive",
   archive_h1: "All projects completed in Mureș County",
-  archive_lede: "Over 25 years of activity — a complete list of completed works, from 1997 to today. Filter by category or search for a specific project.",
+  archive_lede: "Over 30 years of activity — a complete list of completed works, from 1997 to today. Filter by category or search for a specific project.",
   archive_back: "← Back to reference projects",
   archive_search_ph: "Search a project (e.g. Sânpaul, LEA, fiber optic)...",
   archive_search_aria: "Search a project",
@@ -689,7 +689,7 @@ hu: {
   stat_4_label: "hosszú távú partner ügyfél",
 
   about_eyebrow: "Rólunk",
-  about_h2: "25 év sikeresen lezárt projekt",
+  about_h2: "30 év sikeresen lezárt projekt",
   about_p1: "A versenyképes piaci környezetre tervezett termékeink és szolgáltatásaink erős pozíciót vívtak ki Maros megye és a környező térség piacának egyes szegmenseiben. 1997-es alapításunk óta több mint 1500 projektet valósítottunk meg villamos hálózatok, közműhálózatok és ipari infrastruktúra területén.",
   about_p2: "Ügyfélportfóliónk azoknak a kapcsolatoknak köszönhetően bővült, amelyeket vezetőségünk az évek során kiépített, valamint a hosszú távú partnerségekre irányuló, következetes stratégiánknak köszönhetően.",
   about_slide1_cap: "Elektromos transzformátorállomás",
@@ -887,7 +887,7 @@ hu: {
 
   archive_eyebrow: "Teljes archívum",
   archive_h1: "Minden Maros megyében megvalósított projekt",
-  archive_lede: "Több mint 25 év tevékenység — a befejezett munkák teljes listája, 1997-től napjainkig. Szűrjön kategória szerint, vagy keressen egy adott projektet.",
+  archive_lede: "Több mint 30 év tevékenység — a befejezett munkák teljes listája, 1997-től napjainkig. Szűrjön kategória szerint, vagy keressen egy adott projektet.",
   archive_back: "← Vissza a referenciamunkákhoz",
   archive_search_ph: "Projekt keresése (pl. Sânpaul, LEA, optikai kábel)...",
   archive_search_aria: "Projekt keresése",

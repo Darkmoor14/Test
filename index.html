@@ -7,18 +7,18 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="description" content="Insta Grup S.A. — companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 25 de ani de experiență și 1500+ proiecte finalizate în județul Mureș.">
+<meta name="description" content="Insta Grup S.A. — companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 30 de ani de experiență și 1500+ proiecte finalizate în județul Mureș.">
 <link rel="canonical" href="https://insta-grup.ro/index.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ro_RO">
 <meta property="og:site_name" content="Insta Grup">
 <meta property="og:url" content="https://insta-grup.ro/index.html">
 <meta property="og:title" content="Insta Grup — Instalații electrice și infrastructură Târgu-Mureș">
-<meta property="og:description" content="Insta Grup S.A. — companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 25 de ani de experiență și 1500+ proiecte finalizate în județul Mureș.">
+<meta property="og:description" content="Insta Grup S.A. — companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 30 de ani de experiență și 1500+ proiecte finalizate în județul Mureș.">
 <meta property="og:image" content="https://insta-grup.ro/assets/img/logo.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Insta Grup — Instalații electrice și infrastructură Târgu-Mureș">
-<meta name="twitter:description" content="Insta Grup S.A. — companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 25 de ani de experiență și 1500+ proiecte finalizate în județul Mureș.">
+<meta name="twitter:description" content="Insta Grup S.A. — companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 30 de ani de experiență și 1500+ proiecte finalizate în județul Mureș.">
 <meta name="twitter:image" content="https://insta-grup.ro/assets/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -390,8 +390,15 @@
 
   /* ===== STATS ===== */
   .stats{background:var(--paper-050);border-bottom:1px solid var(--line);padding:0;}
+  /* max-width/padding now matches the page's own .wrap (1600px/40px),
+     not an independently-chosen narrower 1180px/32px -- that mismatch
+     was the real reason the labels never fit: at e.g. 1440px wide,
+     .stats-inner was still capped to a 1180px box, each column only
+     getting ~279px -- less than even the shortest label needed on one
+     line, let alone "atestări și certificări ISO / ANRE / ANRSC" (the
+     longest, measured ~295px). */
   .stats-inner{
-    max-width:1180px;margin:0 auto;padding:0 32px;
+    max-width:1600px;margin:0 auto;padding:0 40px;
     display:grid;grid-template-columns:repeat(4,1fr);
   }
   .stat{
@@ -409,11 +416,19 @@
     font-size:clamp(30px,3vw,42px);
     color:var(--copper-600);
   }
+  /* No more max-width:180px (that's what forced every label onto 2
+     lines regardless of how much room .stat actually had) and
+     white-space:nowrap so it can't wrap even if something pushes the
+     layout right up to the edge. */
   .stat .label{
     margin-top:8px;font-size:14.5px;color:var(--ink-900);
-    max-width:180px;
+    white-space:nowrap;
   }
-  @media(max-width:760px){
+  /* 4 narrow columns is where the longest label stops fitting on one
+     line -- below ~1470px wide (common laptop panel widths included),
+     2 much wider columns keep every label on one line instead of
+     cramming four together and wrapping. */
+  @media(max-width:1470px){
     .stats-inner{grid-template-columns:repeat(2,1fr);}
     .stat{border-bottom:1px solid var(--line);}
   }
@@ -726,7 +741,7 @@
   "legalName": "Insta Grup S.A.",
   "url": "https://insta-grup.ro",
   "logo": "https://insta-grup.ro/icons/icon-512.png",
-  "description": "Companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 25 de ani de experiență.",
+  "description": "Companie de instalații electrice, iluminat public, fotovoltaic și infrastructură din Târgu-Mureș, cu peste 30 de ani de experiență.",
   "foundingDate": "1997",
   "email": "office@insta-grup.ro",
   "telephone": "+40265253997",
@@ -803,7 +818,7 @@
 <!-- ===== STATS ===== -->
 <div class="stats">
   <div class="stats-inner">
-    <div class="stat"><div class="num">25</div><div class="label" data-i18n="stat_1_label">ani de activitate neîntreruptă în domeniu</div></div>
+    <div class="stat"><div class="num">30</div><div class="label" data-i18n="stat_1_label">ani de activitate neîntreruptă în domeniu</div></div>
     <div class="stat"><div class="num">1500+</div><div class="label" data-i18n="stat_2_label">proiecte finalizate în județul Mureș</div></div>
     <div class="stat"><div class="num">10</div><div class="label" data-i18n="stat_3_label">atestări și certificări ISO / ANRE / ANRSC</div></div>
     <div class="stat"><div class="num">12</div><div class="label" data-i18n="stat_4_label">clienți parteneri pe termen lung</div></div>
@@ -890,7 +905,7 @@
   <div class="wrap about-grid">
     <div class="about-inner">
       <div class="eyebrow" data-i18n="about_eyebrow">Despre noi</div>
-      <h2 style="margin-bottom:20px;" data-i18n="about_h2">25 de ani de proiecte duse la bun sfârșit</h2>
+      <h2 style="margin-bottom:20px;" data-i18n="about_h2">30 de ani de proiecte duse la bun sfârșit</h2>
       <p data-i18n="about_p1">Proiectate şi dezvoltate pentru mediul concurenţial, produsele şi serviciile firmei au reuşit să se impună pe anumite segmente ale pieţei din judeţul Mureş şi din împrejurimi. De la înfiinţarea societăţii, în 1997, am dus la bun sfârşit peste 1500 de proiecte în domeniul instalaţiilor electrice, reţelelor de utilităţi şi infrastructurii industriale.</p>
       <p data-i18n="about_p2">Beneficiarii care au intrat în portofoliul firmei noastre au făcut-o ca urmare a relaţiilor pe care echipa managerială le-a promovat în timp şi a unei strategii orientate constant către parteneriate pe termen lung.</p>
       <div class="cert-row">
