@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSupabase } from '../../lib/supabaseContext';
 import { downloadJson, formatLogTimeRO } from '../../lib/format';
+import { isBenignErrorMessage } from '../../lib/benignErrors';
 
 interface ErrorLogRow {
   created_at: string;
@@ -48,7 +49,8 @@ export function AutoImprove() {
 
   const loadErrorLog = useCallback(async () => {
     const { data } = await supabase.from('app_error_log').select('*').order('created_at', { ascending: false }).limit(50);
-    setErrors(data || []);
+    // Hide harmless browser noise logged before it was filtered at the source.
+    setErrors((data || []).filter((row: ErrorLogRow) => !isBenignErrorMessage(row.message)));
   }, [supabase]);
   const loadFriction = useCallback(async () => {
     const { data } = await supabase.from('app_interaction_signals').select('*').order('created_at', { ascending: false }).limit(300);
