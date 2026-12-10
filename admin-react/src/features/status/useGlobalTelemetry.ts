@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSupabase } from '../../lib/supabaseContext';
+import { isBenignErrorMessage } from '../../lib/benignErrors';
 
 // Ported from system-status.js's "Auto-îmbunătățire" collectors: real JS
 // errors and UI friction signals (rage clicks, heavy typing). All
@@ -41,6 +42,9 @@ export function useGlobalTelemetry(sessionEmail: string | null, getCurrentTab: (
     const recentErrorSignatures = new Map<string, number>();
     async function logAppError(message: string, stack?: string | null) {
       try {
+        // Harmless browser noise (e.g. "ResizeObserver loop completed with
+        // undelivered notifications") -- not a real bug, don't log/alert.
+        if (isBenignErrorMessage(message)) return;
         const sig = String(message || 'Eroare necunoscută').slice(0, 300);
         const now = Date.now();
         const last = recentErrorSignatures.get(sig);
@@ -57,7 +61,16 @@ export function useGlobalTelemetry(sessionEmail: string | null, getCurrentTab: (
       }
     }
 
-    const onError = (e: ErrorEvent) => logAppError(e.message, e.error?.stack);
+    const onError = (e: ErrorEvent) => {
+      if (isBenignErrorMessage(e.message)) {
+        // Keep it out of the console and away from any later window
+        // 'error' listener; real errors fall through untouched.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      logAppError(e.message, e.error?.stack);
+    };
     const onRejection = (e: PromiseRejectionEvent) => {
       const reason = e.reason;
       logAppError(reason?.message ? reason.message : String(reason), reason?.stack);
