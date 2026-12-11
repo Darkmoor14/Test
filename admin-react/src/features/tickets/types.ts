@@ -31,5 +31,11 @@ export interface OverviewReturnState {
   priority: OverviewCardFilterKey;
   year: string;
   month: string;
+  // Whether year/month had been explicitly picked when the user left the
+  // table. Restoring through the public setters would mark them touched
+  // and make the filter chip show a "Filtru: toate lunile" that the user
+  // never applied.
+  yearTouched: boolean;
+  monthTouched: boolean;
   ticketId: string;
 }

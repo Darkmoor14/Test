@@ -485,7 +485,8 @@ export function useTicketsStore(sessionEmail: string | null) {
     const targetTicket = tickets.find((t) => t.id === ticketId);
     if (!targetTicket) return;
     setOverviewReturnState(activeView === 'overview' ? {
-      priority: overviewCardFilter, year: ticketYearFilter, month: ticketMonthFilter, ticketId,
+      priority: overviewCardFilter, year: ticketYearFilter, month: ticketMonthFilter,
+      yearTouched: ticketYearFilterTouched, monthTouched: ticketMonthFilterTouched, ticketId,
     } : null);
     setAgingOnlyFilter(false);
     setTypeOnlyFilter(null);
@@ -502,7 +503,7 @@ export function useTicketsStore(sessionEmail: string | null) {
     setJumpHighlightId(ticketId);
     setPendingScrollToId(ticketId);
     setTimeout(() => setJumpHighlightId((prev) => (prev === ticketId ? null : prev)), 1800);
-  }, [tickets, activeView, overviewCardFilter, ticketYearFilter, ticketMonthFilter, ticketSearchQuery, activeFilter, setTicketFilter, setTicketYearFilter, setTicketMonthFilter]);
+  }, [tickets, activeView, overviewCardFilter, ticketYearFilter, ticketMonthFilter, ticketYearFilterTouched, ticketMonthFilterTouched, ticketSearchQuery, activeFilter, setTicketFilter, setTicketYearFilter, setTicketMonthFilter]);
 
   const returnToOverviewTable = useCallback(() => {
     const state = overviewReturnState;
@@ -511,11 +512,15 @@ export function useTicketsStore(sessionEmail: string | null) {
       window.openAdminTab?.('overview');
       return;
     }
-    setTicketYearFilter(state.year);
-    setTicketMonthFilter(state.month);
+    // Raw state setters on purpose: restore the "touched" flags exactly as
+    // they were, so returning doesn't surface a filter chip the user never set.
+    setTicketYearFilterState(state.year);
+    setTicketYearFilterTouched(state.yearTouched);
+    setTicketMonthFilterState(state.month);
+    setTicketMonthFilterTouched(state.monthTouched);
     setOverviewCardFilter(state.priority);
     window.openAdminTab?.('overview');
-  }, [overviewReturnState, setTicketYearFilter, setTicketMonthFilter]);
+  }, [overviewReturnState]);
 
   const goToTicketByNumber = useCallback((ticketNumber: string): boolean => {
     const match = tickets.find((t) => t.ticket_number === ticketNumber);
