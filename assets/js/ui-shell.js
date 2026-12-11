@@ -273,6 +273,14 @@
     if (window.ResizeObserver) {
       const panelResizeObserver = new ResizeObserver(syncOverviewTableHeights);
       document.querySelectorAll('.admin-panel').forEach(panel => panelResizeObserver.observe(panel));
+      // The Excel import previews (#repairSheetPreview, #fuelImportPreview)
+      // sit above every .admin-panel but outside them, so showing or hiding
+      // one moves the tables up/down without resizing any panel. Without
+      // this, closing the preview after an upload left the table at the
+      // short height measured while the preview was still open, until a
+      // page refresh. A display:none <-> block toggle fires a ResizeObserver
+      // callback, so watching them directly covers both directions.
+      document.querySelectorAll('.excel-preview').forEach(el => panelResizeObserver.observe(el));
     }
     syncOverviewTableHeights();
   })();
