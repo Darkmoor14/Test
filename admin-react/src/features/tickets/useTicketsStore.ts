@@ -443,7 +443,11 @@ export function useTicketsStore(sessionEmail: string | null) {
       ticket_type: input.type === 'Anunt accident' ? 'Accident / urgență' : 'Defect',
       name: input.name, phone: input.phone, email: input.email || '-', address: input.address, description: input.description || '-',
     };
-    sendNotification(notifyPayload);
+    // A ticket entered already solved (finish date given) is a record of
+    // work already done: no "new ticket" email to sesizari@, only the
+    // report_needed email to vlasbogdan@ below. Per Adam's explicit
+    // rule -- keep the same guard as the push notification.
+    if (!input.resolvedDateVal) sendNotification(notifyPayload);
     // create_ticket's RPC only returns the human-readable ticket_number,
     // not the row's real id entity_log keys on -- one small lookup so
     // this creation and every later edit/archive/duplicate-link on the
