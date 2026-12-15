@@ -349,7 +349,8 @@
      whenever a .category-topbar is showing, see lps.js) -- auto margin
      keeps this flush right regardless of which of those are visible. */
   .topbar-actions{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
-  .page-body{flex:1;padding:24px 28px;min-width:0;}
+  /* 50px between the header and whatever comes first (Adam, 2026-12-15). */
+  .page-body{flex:1;padding:50px 28px 24px;min-width:0;}
   @media(max-width:900px){
     .rail{display:none;}
     .category-topbar.active{display:none;}
@@ -363,7 +364,7 @@
        phone row; its month label already says where you are, so the
        title steps aside instead of showing a clipped first letter. */
     .topbar[data-active-tab="machines-fuel-report"] .topbar-title{display:none;}
-    .page-body{padding:16px;}
+    .page-body{padding:50px 16px 16px;}
   }
   .dash-head{padding:36px 0 24px;border-bottom:1px solid var(--line);}
   .dash-head h1{font-size:26px;margin-bottom:6px;}
