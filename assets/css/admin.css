@@ -2684,3 +2684,15 @@
     font-family:var(--body);font-size:13px;color:var(--ink-900);
     height:32px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--paper-000);
   }
+
+  /* One card-title style (Adam, 2026-12-15): the Stare sistem card look,
+     14px bold sans in the main ink colour. Before, Rapoarte's chart
+     titles were 13px grey monospace capitals, Programe lucrări's list
+     title 15px Space Grotesk and Acasă's "De făcut" 16px Space Grotesk. */
+  .status-card-head h4,
+  .chart-card h4,
+  .wo-list-heading,
+  .home-todo-head h3{
+    font-family:var(--body);font-size:14px;font-weight:700;line-height:1.5;
+    color:var(--ink-900);text-transform:none;letter-spacing:normal;
+  }
