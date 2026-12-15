@@ -1396,7 +1396,6 @@
      folding that count into the card row itself (see .priority-card-static
      above) left this grid as the very first thing in the panel, flush
      against the header with no gap. */
-  #panel-machines > .priority-grid, #panel-machines-fuel-report > .priority-grid{margin-top:20px;}
   /* Home icon/tab only exist for vlasbogdan@ — the start screen (see
      panel-home, initHomeClock()/renderTodoNotes()) is built
      specifically around what this one report-writing role needs to
@@ -1415,9 +1414,6 @@
      there; adding a universal margin-top would still visibly shift
      mobile's spacing even though the tabs it's meant to sit below
      aren't shown. */
-  @media(min-width:901px){
-    .priority-grid{margin-top:28px;}
-  }
   .priority-card{
     border:1px solid var(--line-strong);border-radius:9px;
     padding:16px 18px;background:var(--paper-050);
@@ -2650,3 +2646,41 @@
   .save-status{font-family:var(--mono);font-size:11.5px;color:var(--signal-green);margin-left:8px;opacity:0;transition:opacity .2s;}
   .save-status.show{opacity:1;}
   .no-results{padding:60px 0;text-align:center;color:var(--ink-400);font-size:14.5px;}
+
+  /* ===== Consistency pass (Adam, 2026-12-15) =====
+     Measured across all 37 tabs/submenus; these are the rules that made
+     the same kind of thing look different from page to page. */
+
+  /* Every page's content now starts the same 24px (the .page-body
+     padding) under the header. The stat-card rows used to add their own
+     28px on top (Sesizări/Proiecte/Resurse/HR home pages: 52px), Parc Auto
+     20px (44px), and Avarii rețele's list 16px (40px). */
+  .priority-grid{margin-top:0;}
+  #panel-backlog .backlog-list{margin-top:0;}
+
+  /* One look for every "nothing here yet" message. There were five:
+     14.5px grey, 14.5px bold black (Avize, HR tables), 16px grey (Parc Auto
+     categories), 13px bold grey (Raport lunar consum) and 13px bold black
+     (Prezentare generală). */
+  .admin-panel .no-results,
+  .admin-panel td.no-results,
+  .admin-panel .machines-table-empty,
+  .admin-panel td.machines-table-empty,
+  .admin-panel .overview-empty,
+  .admin-panel td.overview-empty{
+    font-family:var(--body);font-size:14.5px;font-weight:400;color:var(--ink-400);
+    text-align:center;padding:40px 16px;
+  }
+  /* Inside tables, ".overview-table tr:not(.done-row):not(.urgent-row)
+     td:not(.aging-date)" paints every cell bold black and out-ranks the
+     rule above, so the empty-row message has to insist. */
+  .admin-panel .overview-table td.no-results,
+  .admin-panel .overview-table td.machines-table-empty,
+  .admin-panel .overview-table td.overview-empty{color:var(--ink-400)!important;font-weight:400!important;}
+
+  /* Jurnal de activitate's category picker was the only unstyled
+     (browser-default Arial) dropdown in the app. */
+  .status-card-head-actions select{
+    font-family:var(--body);font-size:13px;color:var(--ink-900);
+    height:32px;padding:0 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--paper-000);
+  }
