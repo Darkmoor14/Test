@@ -321,10 +321,27 @@
   .main{flex:1;min-width:0;display:flex;flex-direction:column;}
   .topbar{
     display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-    padding:14px 28px;border-bottom:1px solid var(--line);background:var(--paper-000);
+    /* One fixed header height on every tab and submenu (Adam,
+       2026-12-15). Without min-height the row took the height of
+       whatever happened to be inside it: 56px on Acasă (title only),
+       63px on tabs with only the sub-nav, 67px on tabs with the round
+       38px icon buttons. 12px + 38px (tallest control) + 12px + 1px
+       border = 63px, so every combination now lands on exactly 63px. */
+    min-height:63px;
+    padding:12px 28px;border-bottom:1px solid var(--line);background:var(--paper-000);
     position:sticky;top:0;z-index:20;
   }
-  .topbar-title{font-family:var(--display);font-weight:700;font-size:18px;color:var(--ink-900);flex-shrink:0;}
+  .topbar-title{
+    font-family:var(--display);font-weight:700;font-size:18px;line-height:1.3;color:var(--ink-900);
+    flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .topbar-title:empty{display:none;}
+  /* Desktop: the highlighted sub-nav item already names the page, so the
+     title only shows where there is no sub-nav (Acasă). See
+     setActiveCategory/openAdminTab in lps.js. */
+  @media(min-width:901px){
+    .topbar.has-category-nav .topbar-title{display:none;}
+  }
   /* Pushed to the row's end with margin-left:auto instead of the
      .topbar parent using justify-content:space-between, since the
      title and however many .category-topbar items come before it are
@@ -336,7 +353,16 @@
   @media(max-width:900px){
     .rail{display:none;}
     .category-topbar.active{display:none;}
-    .topbar{padding:14px 16px;}
+    /* Phone: keep the header to one 63px row on every tab -- the page
+       title shrinks first (with "…"), and only if the icons alone still
+       don't fit (e.g. the search box is open) do they wrap inside their
+       own group, so nothing ever overflows the screen sideways. */
+    .topbar{padding:12px 16px;gap:12px;flex-wrap:nowrap;}
+    .topbar-actions{flex-shrink:0;max-width:calc(100% - 56px);gap:8px;}
+    /* Raport lunar consum's month picker + two buttons fill the whole
+       phone row; its month label already says where you are, so the
+       title steps aside instead of showing a clipped first letter. */
+    .topbar[data-active-tab="machines-fuel-report"] .topbar-title{display:none;}
     .page-body{padding:16px;}
   }
   .dash-head{padding:36px 0 24px;border-bottom:1px solid var(--line);}

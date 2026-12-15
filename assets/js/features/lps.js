@@ -792,6 +792,10 @@
     document.querySelectorAll('.category-topbar[data-category-topbar]').forEach(bar => {
       bar.classList.toggle('active', bar.dataset.categoryTopbar === category);
     });
+    // Lets the CSS hide the (redundant) page title on desktop whenever a
+    // sub-nav is showing in the same header row -- see openAdminTab.
+    const topbarEl = document.querySelector('.topbar');
+    if (topbarEl) topbarEl.classList.toggle('has-category-nav', !!document.querySelector('.category-topbar.active'));
   }
   // Closes any open dropdown (Parc Auto, Documentație, and its own
   // nested Proiecte flyout) when clicking anywhere outside it — a
@@ -879,39 +883,22 @@
     dash.classList.toggle('home-active', isHome);
     document.documentElement.classList.toggle('home-active', isHome);
     renderBreadcrumb(tabKey);
-    // Each category's own landing tab (overview/projects-home/erp-home/
-    // hr-home/status), plus Sesizări's two sub-tabs (tickets-functional/
-    // tickets-accident, now that their category-topbar buttons read the
-    // same "Sesizări funcționale"/"Sesizări accidente" text) would
-    // otherwise repeat, word for word, the label already shown by the
-    // active rail icon + the active category-topbar item right below it
-    // -- pure duplication, so it's left blank here. Resurse's own
-    // Echipamente/Parc Auto/Materiale/Produse tabs are the same case:
-    // each one's category-topbar button already reads that exact label,
-    // highlighted, right there -- the title repeating it added nothing.
-    // "Raport lunar consum" (machines-fuel-report) is blank too even
-    // though it's reached through Parc Auto's own dropdown rather than
-    // a plain topbar tab -- no title anywhere in Resurse now, for a
-    // consistent "only Acasă gets one" rule rather than a case-by-case
-    // judgment call on whether a given tab's label shows up elsewhere.
-    const REDUNDANT_TITLE_TABS = {
-      overview: true, 'projects-home': true, 'erp-home': true, 'hr-home': true, status: true,
-      'tickets-functional': true, 'tickets-accident': true, reports: true,
-      equipment: true, machines: true, materials: true, products: true, 'machines-fuel-report': true,
-      'status-improve': true, 'status-audit': true, 'status-stats': true, 'status-roles': true,
-      'hr-employees': true, 'hr-worktime': true, 'hr-vacation': true,
-      // 'projects' and 'backlog' were the only two tabs with a topbar
-      // icon cluster (+/search/filter) missing from here -- without
-      // blanking the title, "Proiecte publice"/"Avarii rețele" showed
-      // twice (once as the big heading, once as the highlighted tab)
-      // and the combined width wrapped the icon row onto a second
-      // line, pushing all the content down ~80-100px further than
-      // every other tab in the app.
-      projects: true, backlog: true,
-      avize: true,
-    };
+    // Header title — one rule for every tab (Adam, 2026-12-15: "every
+    // tab and every submenu" should share the same header). The title
+    // always carries the current page's name; CSS then decides where it
+    // shows:
+    //   - desktop: hidden whenever a category sub-nav is visible in the
+    //     same row (.topbar.has-category-nav), because the highlighted
+    //     sub-nav item already names the page. Only Acasă, which has no
+    //     sub-nav, shows it. Before, Proiecte LPS / Programe lucrări /
+    //     Documentație showed it and every other tab didn't.
+    //   - phone (<=900px): the sub-nav is hidden there, so the title is
+    //     the only thing naming the page and always shows (it used to be
+    //     blank on almost every tab).
     const topbarTitleEl = document.getElementById('topbarTitle');
-    if (topbarTitleEl) topbarTitleEl.textContent = tabKey === 'home' ? 'Acasă' : (REDUNDANT_TITLE_TABS[tabKey] ? '' : (BREADCRUMB_TABS[tabKey] || ''));
+    if (topbarTitleEl) topbarTitleEl.textContent = tabKey === 'home' ? 'Acasă' : (BREADCRUMB_TABS[tabKey] || '');
+    const topbarRowEl = document.querySelector('.topbar');
+    if (topbarRowEl) topbarRowEl.dataset.activeTab = tabKey;
     setActiveCategory(TAB_CATEGORY[tabKey] || null);
     document.querySelectorAll('.admin-tab').forEach(t => {
       t.classList.toggle('active', t.dataset.tab === tabKey);
