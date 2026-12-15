@@ -32,12 +32,13 @@
 //      re-fetched here, server-side, with the service-role key, so
 //      the email always reflects what's actually saved.
 //
-//   2. An authenticated staff member — admin.html's existing calls
-//      already send the logged-in user's own session token as the
-//      Authorization header (the Supabase JS client does this
-//      automatically), so nothing changes on admin.html's side. This
-//      is the only path "report_needed" ever arrives on, and it's
-//      trusted with whatever payload it sends, exactly as before.
+//   2. An authenticated staff member (a staff_roles row, checked with
+//      is_staff()) — admin.html's existing calls already send the
+//      logged-in user's own session token as the Authorization header
+//      (the Supabase JS client does this automatically), so nothing
+//      changes on admin.html's side. A logged-in non-staff account
+//      (e.g. a crew tablet) is rejected. The trigger path also accepts
+//      {type:'report_needed', ticket_id} from crew_mark_solved().
 //
 // A request with neither — a bare anon key, which used to be all
 // that was required — is rejected outright.
@@ -138,20 +139,42 @@ async function loadTrustedPayloadFromTrigger(req: Request): Promise<Record<strin
     };
   }
 
+  // Crew tablet app: crew_mark_solved() closes a ticket server-side and
+  // asks for the same "report_needed" email the admin panel sends.
+  if (body.type === "report_needed" && body.ticket_id) {
+    const { data, error } = await admin
+      .from("tickets")
+      .select("ticket_number, address, resolved_by, resolved_on")
+      .eq("id", body.ticket_id)
+      .single();
+    if (error || !data) return new Response("ticket not found", { status: 404 });
+    return {
+      type: "report_needed",
+      ticket_number: data.ticket_number,
+      address: data.address,
+      closed_by: data.resolved_by || "(nespecificat)",
+      closed_on: data.resolved_on
+        ? new Date(data.resolved_on).toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" })
+        : "—",
+    };
+  }
+
   return new Response("unrecognized notification request", { status: 400 });
 }
 
-// Staff-authenticated call (admin.html): verify the Authorization
-// header really is a logged-in user's session before trusting
-// whatever payload they sent — this is the only path "report_needed"
-// arrives on, and the only change here is that a bare anon key with
-// no real session behind it is no longer enough.
+// Staff-authenticated call (admin.html / admin-3.html): verify the
+// Authorization header is a logged-in user's session AND that the
+// user is staff (staff_roles, via is_staff()) before trusting the
+// payload. A logged-in non-staff account -- e.g. a crew tablet -- is
+// rejected, so it cannot send emails with made-up content.
 async function loadTrustedPayloadFromStaff(req: Request, authHeader: string): Promise<Record<string, unknown> | Response> {
   const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: authHeader } },
   });
   const { data: { user } } = await caller.auth.getUser();
-  if (!user) return new Response("unauthorized", { status: 401 });
+  if (!user) return new Response("unauthorized", { status: 401, headers: corsHeaders });
+  const { data: isStaff, error: staffErr } = await caller.rpc("is_staff");
+  if (staffErr || isStaff !== true) return new Response("forbidden", { status: 403, headers: corsHeaders });
   return await req.json();
 }
 

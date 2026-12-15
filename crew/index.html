@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D11F24">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IG Echipe">
+<title>Insta Grup · Echipe teren</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<style>
+  :root {
+    --red: #D11F24; --red-dark: #A81419; --red-soft: #FBEAEA;
+    --bg: #F7F7F5; --card: #FFFFFF; --ink: #1D1D1B; --muted: #6B6B66; --line: #E4E4DF;
+    --green: #1E8E3E; --green-dark: #166C2F; --green-soft: #E6F4EA;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 18px; line-height: 1.4;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; }
+  .hidden { display: none !important; }
+  .screen { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 5; background: var(--red); color: #fff;
+    display: flex; align-items: center; gap: 14px; padding: 12px 18px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 20px; margin: 0; flex: 1; min-width: 160px; }
+  .topbar .crew-names { font-size: 16px; opacity: .95; }
+  .topbar .live { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; opacity: .9; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #FFD54F; }
+  .dot.on { background: #7CFC9A; }
+  .btn-ghost { background: rgba(255,255,255,.18); color: #fff; padding: 10px 14px; font-size: 15px; }
+
+  /* Login */
+  .center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .panel { background: var(--card); border-radius: 20px; padding: 28px; width: 100%; max-width: 440px; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+  .panel h2 { margin: 0 0 6px; }
+  .panel p { color: var(--muted); margin: 0 0 20px; }
+  label { display: block; font-size: 15px; color: var(--muted); margin: 14px 0 6px; }
+  input { width: 100%; font: inherit; padding: 14px 16px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+  input:focus { outline: none; border-color: var(--red); }
+  .btn-primary { background: var(--red); color: #fff; padding: 16px 20px; width: 100%; font-weight: 600; margin-top: 22px; font-size: 19px; }
+  .btn-primary:disabled { opacity: .45; cursor: default; }
+  .err { color: var(--red-dark); background: var(--red-soft); padding: 10px 14px; border-radius: 10px; margin-top: 14px; font-size: 16px; }
+
+  /* Shift (name picker) */
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 8px; }
+  .name-btn { background: var(--card); border: 2px solid var(--line); padding: 20px 14px; font-size: 19px; text-align: center; font-weight: 500; }
+  .name-btn.sel { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); font-weight: 700; }
+  .name-btn .ord { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; border-radius: 50%; background: var(--green); color: #fff; font-size: 14px; margin-right: 6px; }
+  .shift-wrap { padding: 24px; max-width: 980px; width: 100%; margin: 0 auto; }
+
+  /* Tickets */
+  .list { padding: 18px; max-width: 1100px; width: 100%; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+  @media (max-width: 900px) { .list { grid-template-columns: 1fr; } }
+  .ticket { background: var(--card); border-radius: 18px; padding: 18px 20px; box-shadow: 0 2px 12px rgba(0,0,0,.05); border-left: 6px solid var(--red); display: flex; flex-direction: column; gap: 10px; }
+  .ticket.new { animation: flash 1.2s ease 3; }
+  @keyframes flash { 50% { background: #FFF6D6; } }
+  .t-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .t-num { font-weight: 800; font-size: 21px; color: var(--red-dark); }
+  .t-time { color: var(--muted); font-size: 15px; }
+  .t-row { display: flex; gap: 10px; align-items: flex-start; }
+  .t-row .k { color: var(--muted); min-width: 82px; font-size: 15px; padding-top: 2px; }
+  .t-row .v { flex: 1; word-break: break-word; }
+  .t-row a { color: var(--ink); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--red-soft); }
+  .t-desc { white-space: pre-wrap; }
+  .btn-solve { background: var(--green); color: #fff; padding: 16px; font-weight: 700; font-size: 19px; margin-top: 6px; }
+  .btn-solve:active { background: var(--green-dark); }
+  .empty { text-align: center; color: var(--muted); padding: 80px 20px; grid-column: 1 / -1; font-size: 20px; }
+  .empty .big { font-size: 54px; }
+
+  /* Confirm dialog */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 20px; }
+  .dialog { background: #fff; border-radius: 20px; padding: 26px; width: 100%; max-width: 520px; }
+  .dialog h3 { margin: 0 0 10px; font-size: 22px; }
+  .dialog .who { background: var(--green-soft); color: var(--green-dark); padding: 12px 14px; border-radius: 12px; margin: 14px 0; font-weight: 600; }
+  .dialog .actions { display: flex; gap: 12px; margin-top: 18px; }
+  .dialog .actions button { flex: 1; padding: 18px; font-size: 19px; font-weight: 700; }
+  .btn-cancel { background: #ECECE8; color: var(--ink); }
+  .btn-yes { background: var(--green); color: #fff; }
+
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #222; color: #fff; padding: 14px 22px; border-radius: 14px; z-index: 30; font-size: 17px; max-width: 90vw; text-align: center; }
+  .banner { background: #FFF3CD; color: #6B4E00; padding: 10px 18px; text-align: center; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Login: shared crew account, username + password. No logout. -->
+<section id="screen-login" class="screen hidden">
+  <div class="center">
+    <form class="panel" id="login-form" autocomplete="on">
+      <h2>Echipe teren</h2>
+      <p>Autentificare pentru tableta din mașină.</p>
+      <label for="login-user">Utilizator</label>
+      <input id="login-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="login-pass">Parolă</label>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn-primary" type="submit" id="login-btn">Intră</button>
+      <div class="err hidden" id="login-err"></div>
+    </form>
+  </div>
+</section>
+
+<!-- 2. Start of shift: pick the two people in the car. -->
+<section id="screen-shift" class="screen hidden">
+  <div class="topbar"><h1>Cine este în mașină azi?</h1></div>
+  <div class="shift-wrap">
+    <p style="color:var(--muted);margin-top:0">Alegeți cele două persoane din echipă. Numele vor fi trecute pe sesizările rezolvate.</p>
+    <div class="names" id="names"></div>
+    <div class="err hidden" id="shift-err"></div>
+    <button class="btn-primary" id="shift-start" disabled style="max-width:420px">Începe tura</button>
+  </div>
+</section>
+
+<!-- 3. Open tickets. -->
+<section id="screen-tickets" class="screen hidden">
+  <div class="topbar">
+    <h1>Sesizări deschise <span id="count"></span></h1>
+    <span class="crew-names" id="crew-names"></span>
+    <span class="live"><span class="dot" id="live-dot"></span><span id="live-label">Se conectează…</span></span>
+    <button class="btn-ghost" id="change-crew" type="button">Schimbă echipa</button>
+  </div>
+  <div class="banner hidden" id="offline-banner">Fără internet. Lista se actualizează automat când revine conexiunea.</div>
+  <div class="list" id="list"></div>
+</section>
+
+<div class="overlay hidden" id="confirm">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h3 id="confirm-title">Marcați sesizarea ca rezolvată?</h3>
+    <div id="confirm-body"></div>
+    <div class="who" id="confirm-who"></div>
+    <div class="err hidden" id="confirm-err"></div>
+    <div class="actions">
+      <button class="btn-cancel" id="confirm-no" type="button">Anulează</button>
+      <button class="btn-yes" id="confirm-yes" type="button">Da, este rezolvată</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://ebuigyyjifnjiuzsgpih.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_aXC8Q_v2faRB0uEAlZYFog_JreYGXvq';
+  // Crew usernames map to this internal email domain (Supabase logins
+  // are email-based). The crew only ever types the username.
+  const CREW_EMAIL_DOMAIN = 'echipe.insta-grup.ro';
+  const SHIFT_KEY = 'igCrewShift';
+  const POLL_MS = 60000;
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ig-crew-auth' },
+  });
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let members = [];
+  let picked = [];
+  let tickets = [];
+  let knownIds = null; // null until first load, so the first list doesn't beep
+  let channel = null;
+  let pollTimer = null;
+  let pendingTicket = null;
+  let wakeLock = null;
+
+  function show(screen) {
+    for (const s of ['login', 'shift', 'tickets']) $('screen-' + s).classList.toggle('hidden', s !== screen);
+  }
+
+  function toast(msg, ms = 3500) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.add('hidden'), ms);
+  }
+
+  function friendlyError(err) {
+    const msg = (err && (err.message || err.error_description)) || String(err || '');
+    if (/Invalid login credentials/i.test(msg)) return 'Utilizator sau parolă greșită.';
+    if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Fără conexiune la internet. Încercați din nou.';
+    return msg || 'A apărut o eroare. Încercați din nou.';
+  }
+
+  // ---------- shift (names) ----------
+  function todayKey() {
+    return new Date().toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest' });
+  }
+  function loadShift() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SHIFT_KEY) || 'null');
+      if (s && s.day === todayKey() && Array.isArray(s.names) && s.names.length) return s.names;
+    } catch (_) { /* ignore */ }
+    return null;
+  }
+  function saveShift(names) {
+    localStorage.setItem(SHIFT_KEY, JSON.stringify({ day: todayKey(), names }));
+  }
+
+  function renderNames() {
+    const box = $('names');
+    if (!members.length) {
+      box.innerHTML = '<div class="empty" style="padding:30px">Lista de nume este goală. Cereți la birou să fie completată.</div>';
+    } else {
+      box.innerHTML = members.map((m) => {
+        const i = picked.indexOf(m.full_name);
+        return `<button type="button" class="name-btn${i >= 0 ? ' sel' : ''}" data-name="${esc(m.full_name)}">${i >= 0 ? `<span class="ord">${i + 1}</span>` : ''}${esc(m.full_name)}</button>`;
+      }).join('');
+    }
+    $('shift-start').disabled = picked.length !== 2;
+    $('shift-start').textContent = picked.length === 2 ? `Începe tura: ${picked.join(' și ')}` : `Alegeți 2 persoane (${picked.length}/2)`;
+  }
+
+  $('names').addEventListener('click', (e) => {
+    const b = e.target.closest('.name-btn');
+    if (!b) return;
+    const n = b.dataset.name;
+    const i = picked.indexOf(n);
+    if (i >= 0) picked.splice(i, 1);
+    else if (picked.length < 2) picked.push(n);
+    else { picked.shift(); picked.push(n); }
+    renderNames();
+  });
+
+  $('shift-start').addEventListener('click', () => {
+    if (picked.length !== 2) return;
+    saveShift(picked.slice());
+    startTickets();
+  });
+
+  $('change-crew').addEventListener('click', () => openShift());
+
+  async function openShift() {
+    show('shift');
+    $('shift-err').classList.add('hidden');
+    picked = loadShift() || [];
+    const { data, error } = await sb.rpc('crew_list_members');
+    if (error) {
+      $('shift-err').textContent = friendlyError(error);
+      $('shift-err').classList.remove('hidden');
+      members = [];
+    } else {
+      members = data || [];
+      picked = picked.filter((n) => members.some((m) => m.full_name === n));
+    }
+    renderNames();
+  }
+
+  // ---------- tickets ----------
+  function fmtTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+  function telHref(phone) {
+    const clean = String(phone || '').replace(/[^\d+]/g, '');
+    return clean ? 'tel:' + clean : null;
+  }
+  function mapsHref(address) {
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
+  }
+
+  function render(newIds = new Set()) {
+    $('count').textContent = tickets.length ? `(${tickets.length})` : '';
+    $('crew-names').textContent = (loadShift() || []).join(' · ');
+    if (!tickets.length) {
+      $('list').innerHTML = '<div class="empty"><div class="big">✓</div>Nicio sesizare deschisă.<br>Cele noi apar aici automat.</div>';
+      return;
+    }
+    $('list').innerHTML = tickets.map((t) => {
+      const tel = telHref(t.phone);
+      return `
+      <article class="ticket${newIds.has(t.id) ? ' new' : ''}" data-id="${esc(t.id)}">
+        <div class="t-head"><span class="t-num">${esc(t.ticket_number || '—')}</span><span class="t-time">${esc(fmtTime(t.submitted_on))}</span></div>
+        <div class="t-row"><span class="k">Nume</span><span class="v">${esc(t.name || '—')}</span></div>
+        <div class="t-row"><span class="k">Telefon</span><span class="v">${tel ? `<a href="${esc(tel)}">${esc(t.phone)}</a>` : esc(t.phone || '—')}</span></div>
+        <div class="t-row"><span class="k">Adresă</span><span class="v">${t.address ? `<a href="${esc(mapsHref(t.address))}" target="_blank" rel="noopener">${esc(t.address)}</a>` : '—'}</span></div>
+        <div class="t-row"><span class="k">Detalii</span><span class="v t-desc">${esc(t.description || '—')}</span></div>
+        <button type="button" class="btn-solve" data-solve="${esc(t.id)}">Marchează rezolvat</button>
+      </article>`;
+    }).join('');
+  }
+
+  let loading = false, reloadAgain = false;
+  async function loadTickets() {
+    if (loading) { reloadAgain = true; return; }
+    loading = true;
+    try {
+      const { data, error } = await sb.rpc('crew_list_open_tickets');
+      if (error) {
+        if (/not allowed|JWT|401|403/i.test(error.message || '')) return handleNotCrew();
+        toast(friendlyError(error));
+        return;
+      }
+      tickets = data || [];
+      const ids = new Set(tickets.map((t) => t.id));
+      const fresh = new Set();
+      if (knownIds) for (const id of ids) if (!knownIds.has(id)) fresh.add(id);
+      knownIds = ids;
+      render(fresh);
+      if (fresh.size) {
+        beep();
+        toast(fresh.size === 1 ? 'Sesizare nouă!' : `${fresh.size} sesizări noi!`, 5000);
+      }
+    } finally {
+      loading = false;
+      if (reloadAgain) { reloadAgain = false; loadTickets(); }
+    }
+  }
+
+  $('list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-solve]');
+    if (!b) return;
+    const t = tickets.find((x) => x.id === b.dataset.solve);
+    if (t) openConfirm(t);
+  });
+
+  function openConfirm(t) {
+    const names = loadShift();
+    if (!names) { openShift(); return; }
+    pendingTicket = t;
+    $('confirm-body').innerHTML = `<strong>${esc(t.ticket_number)}</strong><br>${esc(t.address || '')}`;
+    $('confirm-who').textContent = 'Rezolvată de: ' + names.join(' și ');
+    $('confirm-err').classList.add('hidden');
+    $('confirm-yes').disabled = false;
+    $('confirm-yes').textContent = 'Da, este rezolvată';
+    $('confirm').classList.remove('hidden');
+  }
+  function closeConfirm() {
+    $('confirm').classList.add('hidden');
+    pendingTicket = null;
+  }
+  $('confirm-no').addEventListener('click', closeConfirm);
+  $('confirm').addEventListener('click', (e) => { if (e.target.id === 'confirm') closeConfirm(); });
+
+  $('confirm-yes').addEventListener('click', async () => {
+    const t = pendingTicket;
+    const names = loadShift();
+    if (!t || !names) return closeConfirm();
+    const btn = $('confirm-yes');
+    btn.disabled = true;
+    btn.textContent = 'Se salvează…';
+    const { error } = await sb.rpc('crew_mark_solved', { p_ticket_id: t.id, p_names: names });
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = 'Da, este rezolvată';
+      $('confirm-err').textContent = friendlyError(error);
+      $('confirm-err').classList.remove('hidden');
+      return;
+    }
+    closeConfirm();
+    tickets = tickets.filter((x) => x.id !== t.id);
+    if (knownIds) knownIds.delete(t.id);
+    render();
+    toast(`${t.ticket_number} marcată ca rezolvată.`);
+    loadTickets();
+  });
+
+  // ---------- live updates ----------
+  function setLive(on, label) {
+    $('live-dot').classList.toggle('on', on);
+    $('live-label').textContent = label;
+  }
+
+  async function connectRealtime() {
+    if (channel) { await sb.removeChannel(channel); channel = null; }
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    await sb.realtime.setAuth(session.access_token);
+    channel = sb.channel('crew-tickets', { config: { private: true } })
+      .on('broadcast', { event: 'changed' }, () => loadTickets())
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') { setLive(true, 'Live'); loadTickets(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setLive(false, 'Reconectare…');
+      });
+  }
+
+  function startPolling() {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => { if (!document.hidden) loadTickets(); }, POLL_MS);
+  }
+
+  async function keepScreenOn() {
+    try {
+      if ('wakeLock' in navigator && !document.hidden) wakeLock = await navigator.wakeLock.request('screen');
+    } catch (_) { /* not supported or denied */ }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !$('screen-tickets').classList.contains('hidden')) {
+      loadTickets();
+      keepScreenOn();
+    }
+  });
+  window.addEventListener('online', () => { $('offline-banner').classList.add('hidden'); loadTickets(); connectRealtime(); });
+  window.addEventListener('offline', () => { $('offline-banner').classList.remove('hidden'); setLive(false, 'Offline'); });
+
+  // Short two-tone alert for a new ticket (no audio file needed).
+  let audioCtx = null;
+  function beep() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      [880, 1175, 880, 1175].forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, now + i * 0.22);
+        g.gain.exponentialRampToValueAtTime(0.4, now + i * 0.22 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 0.2);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(now + i * 0.22); o.stop(now + i * 0.22 + 0.21);
+      });
+    } catch (_) { /* audio not available */ }
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  // Browsers only allow sound after a tap; unlock it on the first one.
+  document.addEventListener('pointerdown', () => {
+    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (_) {}
+  }, { once: true });
+
+  function startTickets() {
+    show('tickets');
+    knownIds = null;
+    render();
+    loadTickets();
+    connectRealtime();
+    startPolling();
+    keepScreenOn();
+  }
+
+  // ---------- auth ----------
+  async function handleNotCrew() {
+    await sb.auth.signOut();
+    show('login');
+    $('login-err').textContent = 'Acest cont nu are acces la aplicația echipelor.';
+    $('login-err').classList.remove('hidden');
+  }
+
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const user = $('login-user').value.trim().toLowerCase();
+    const pass = $('login-pass').value;
+    if (!user || !pass) return;
+    const email = user.includes('@') ? user : `${user}@${CREW_EMAIL_DOMAIN}`;
+    $('login-err').classList.add('hidden');
+    $('login-btn').disabled = true;
+    $('login-btn').textContent = 'Se verifică…';
+    const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+    $('login-btn').disabled = false;
+    $('login-btn').textContent = 'Intră';
+    if (error) {
+      $('login-err').textContent = friendlyError(error);
+      $('login-err').classList.remove('hidden');
+      return;
+    }
+    $('login-pass').value = '';
+    afterLogin();
+  });
+
+  async function afterLogin() {
+    const { data: isCrew, error } = await sb.rpc('is_crew');
+    if (error && /Failed to fetch|network/i.test(error.message || '')) {
+      // Offline at startup: trust the saved session and keep going.
+    } else if (error || isCrew !== true) {
+      return handleNotCrew();
+    }
+    if (loadShift()) startTickets();
+    else openShift();
+  }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'TOKEN_REFRESHED' && session) sb.realtime.setAuth(session.access_token);
+  });
+
+  (async function boot() {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+    if (!navigator.onLine) $('offline-banner').classList.remove('hidden');
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) afterLogin();
+    else show('login');
+  })();
+})();
+</script>
+</body>
+</html>
