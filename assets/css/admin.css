@@ -2696,3 +2696,27 @@
     font-family:var(--body);font-size:14px;font-weight:700;line-height:1.5;
     color:var(--ink-900);text-transform:none;letter-spacing:normal;
   }
+
+  /* ===== Header-to-content spacing, second look (Adam, 2026-12-15) =====
+     The first pass only equalised the top of each page's outer
+     container. The first visible text or card still started at 24px on
+     some pages and 45 to 85px on others, because inner wrappers added
+     their own top padding. Everything now starts 24px under the header. */
+  .admin-panel .toolbar:first-child{padding-top:0;}
+  .project-list{padding-top:0;}
+  /* An empty status-panel-head (Auto-îmbunătățire, Jurnal, Statistici)
+     still reserved 22px of margin. */
+  .status-panel-head:not(:has(*)){display:none;}
+  /* Bare "nothing here" lines that sit directly on the page (not inside a
+     bordered list or table) start at the same 24px as everything else. */
+  div.no-results,div.machines-table-empty{padding-top:0;}
+  .admin-panel div.no-results,.admin-panel div.machines-table-empty{padding-top:0!important;}
+  /* (!important because the React lists set padding:40px 0 inline) */
+  .admin-panel .backlog-list div.no-results{padding-top:40px!important;}
+  /* Phone: the desktop result-count is hidden (see .result-count above),
+     which left an empty toolbar -- just its padding and divider -- pushing
+     the list down 37 to 46px further than on every other page. */
+  @media(max-width:900px){
+    .admin-panel .toolbar:has(.result-count):not(:has(button,select,input,.btn)){display:none;}
+    .admin-panel .toolbar:has(.result-count):not(:has(button,select,input,.btn)) + *{margin-top:0;padding-top:0;}
+  }
